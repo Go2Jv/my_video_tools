@@ -32,7 +32,7 @@ from ffmpeg_service.extract_audio import extract_audio as _extract_audio
 from ffmpeg_service.extract_video import extract_video as _extract_video
 from ffmpeg_service.zap_videos import zap_video as _zap_video
 from ytdlp_service.video_download_service import download_video as _download_video
-from platform_utils import install_global_commands, subprocess_kwargs
+from platform_utils import install_global_commands, subprocess_kwargs, uninstall_global_commands
 
 
 ROOT_DIR = Path(__file__).resolve().parent
@@ -223,6 +223,10 @@ class Api:
     def install_global_commands(self):
         """把 vtools / vtools_cli 两个命令加到全局环境（生成启动脚本 + 写入 PATH）"""
         return install_global_commands()
+
+    def uninstall_global_commands(self):
+        """卸载全局的 vtools / vtools_cli（删除启动脚本 + 清理 PATH）"""
+        return uninstall_global_commands()
 
     def get_global_commands_status(self):
         """查看 vtools / vtools_cli 是否已经安装到全局环境"""

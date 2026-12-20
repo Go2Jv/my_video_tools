@@ -236,3 +236,111 @@ def install_global_commands() -> dict:
         }
     except Exception as e:  # noqa: BLE001
         return {"ok": False, "message": f"添加失败：{e}", "bin_dir": ""}
+
+
+# 从 shell 配置文件里移除我们自己加的 PATH 行（只删带 MARKER 的行）
+def _remove_posix_path(bin_dir: Path):
+    changed = []
+    for rc in _shell_rc_files():
+        try:
+            content = rc.read_text(encoding="utf-8") if rc.is_file() else None
+        except OSError:
+            content = None
+        if content is None or MARKER not in content:
+            continue
+        lines = content.splitlines()
+        kept = [line for line in lines if MARKER not in line]
+        if len(kept) == len(lines):
+            continue
+        try:
+            new_content = "\n".join(kept)
+            if new_content and not new_content.endswith("\n"):
+                new_content += "\n"
+            rc.write_text(new_content, encoding="utf-8")
+            changed.append(str(rc))
+        except OSError:
+            continue
+    # 当前进程 PATH 里也尽量去掉
+    env_path = os.environ.get("PATH", "")
+    parts = [p for p in env_path.split(os.pathsep) if p]
+    new_parts = [p for p in parts if p != str(bin_dir)]
+    if new_parts != parts:
+        os.environ["PATH"] = os.pathsep.join(new_parts)
+    return changed
+
+
+# 从 Windows 用户 PATH（注册表 HKCU\Environment\Path）里移除目录，并广播变更
+def _remove_windows_path(bin_dir: Path):
+    import winreg
+
+    changed = []
+    try:
+        with winreg.OpenKey(
+            winreg.HKEY_CURRENT_USER, "Environment", 0, winreg.KEY_READ | winreg.KEY_SET_VALUE
+        ) as key:
+            try:
+                old_value, value_type = winreg.QueryValueEx(key, "Path")
+            except FileNotFoundError:
+                return []
+            parts = [p for p in str(old_value).split(";") if p]
+
+            def same(p):
+                try:
+                    return Path(p).resolve() == bin_dir.resolve()
+                except OSError:
+                    return p == str(bin_dir)
+
+            kept = [p for p in parts if not same(p)]
+            if len(kept) != len(parts):
+                winreg.SetValueEx(key, "Path", 0, value_type or winreg.REG_EXPAND_SZ, ";".join(kept))
+                changed.append("HKCU\\Environment\\Path")
+    except OSError:
+        pass
+
+    try:
+        import ctypes
+
+        HWND_BROADCAST = 0xFFFF
+        WM_SETTINGCHANGE = 0x001A
+        SMTO_ABORTIFHUNG = 0x0002
+        result = ctypes.c_ulong()
+        ctypes.windll.user32.SendMessageTimeoutW(
+            HWND_BROADCAST, WM_SETTINGCHANGE, 0, "Environment", SMTO_ABORTIFHUNG, 5000, ctypes.byref(result)
+        )
+    except Exception:
+        pass
+    return changed
+
+
+def uninstall_global_commands() -> dict:
+    """卸载 vtools / vtools_cli：删除启动脚本，并把 PATH 里我们加的那行/那项去掉。
+    返回 {"ok", "message", "bin_dir", "removed": [...], "path_changed": [...]}"""
+    try:
+        bin_dir = _global_bin_dir()
+        names = ("vtools.cmd", "vtools_cli.cmd") if sys.platform.startswith("win") else ("vtools", "vtools_cli")
+        removed = []
+        for filename in names:
+            target = bin_dir / filename
+            if target.exists():
+                try:
+                    target.unlink()
+                    removed.append(str(target))
+                except OSError as e:
+                    return {"ok": False, "message": f"删除 {target} 失败：{e}", "bin_dir": str(bin_dir), "removed": removed}
+
+        if sys.platform.startswith("win"):
+            path_changed = _remove_windows_path(bin_dir)
+        else:
+            path_changed = _remove_posix_path(bin_dir)
+
+        if not removed and not path_changed:
+            return {"ok": True, "message": "没有可卸载的全局命令", "bin_dir": str(bin_dir), "removed": [], "path_changed": []}
+        return {
+            "ok": True,
+            "message": "已卸载全局命令",
+            "bin_dir": str(bin_dir),
+            "removed": removed,
+            "path_changed": path_changed,
+        }
+    except Exception as e:  # noqa: BLE001
+        return {"ok": False, "message": f"卸载失败：{e}", "bin_dir": "", "removed": [], "path_changed": []}

@@ -1726,6 +1726,25 @@
       line-height: 1.45;
     }
 
+    .global-command-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: none;
+    }
+
+    .global-command-actions .btn.ghost {
+      height: 30px;
+      padding: 0 9px;
+      font-size: 12px;
+      color: var(--err);
+    }
+
+    .global-command-actions .btn.ghost:hover:not(:disabled) {
+      background: var(--err-bg);
+      color: var(--err);
+    }
+
     .switch {
       position: relative;
       display: inline-flex;
@@ -2522,7 +2541,10 @@
                   <div class="toggle-text">
                     <span class="toggle-hint" data-global-commands-status>在终端里直接输入 vtools 打开界面，输入 vtools_cli 使用命令行</span>
                   </div>
-                  <button type="button" class="btn secondary compact" id="install-global-commands">添加到全局环境</button>
+                  <div class="global-command-actions">
+                    <button type="button" class="btn secondary compact" id="install-global-commands">一键安装</button>
+                    <button type="button" class="btn ghost compact" id="uninstall-global-commands" hidden>一键卸载</button>
+                  </div>
                 </div>
                 <p class="hint">会在 ~/.local/bin 生成 vtools / vtools_cli 启动脚本，并把该目录加入 PATH；macOS 下写入 shell 配置文件，Windows 下写入用户环境变量。新开终端后生效。</p>
               </div>
@@ -4168,19 +4190,28 @@
     }
 
     let globalCommandsBusy = false;
+    let globalCommandsInstalled = false;
+
+    function renderGlobalCommandButtons(installed) {
+      globalCommandsInstalled = Boolean(installed);
+      const installBtn = document.getElementById("install-global-commands");
+      const uninstallBtn = document.getElementById("uninstall-global-commands");
+      if (installBtn) installBtn.textContent = installed ? "重新安装" : "一键安装";
+      if (uninstallBtn) uninstallBtn.hidden = !installed;
+    }
 
     async function refreshGlobalCommandsStatus() {
       if (!api || typeof api.get_global_commands_status !== "function") return;
       try {
         const res = await api.get_global_commands_status();
         if (!res || typeof res !== "object") return;
-        const btn = document.getElementById("install-global-commands");
+        window.__globalBinDir = res.bin_dir || "";
+        renderGlobalCommandButtons(res.installed);
         const statusEl = document.querySelector("[data-global-commands-status]");
-        if (btn) {
-          btn.textContent = res.installed ? "重新安装全局命令" : "添加到全局环境";
-        }
-        if (statusEl && res.installed) {
-          statusEl.textContent = `已安装：${res.bin_dir}（新开终端后生效）`;
+        if (statusEl) {
+          statusEl.textContent = res.installed
+            ? `已安装：${res.bin_dir}（新开终端后生效）`
+            : "在终端里直接输入 vtools 打开界面，输入 vtools_cli 使用命令行";
         }
       } catch (err) {
         // 忽略：状态查询失败不影响使用
@@ -4189,33 +4220,72 @@
 
     async function handleInstallGlobalCommands() {
       if (!api || globalCommandsBusy) return;
-      const btn = document.getElementById("install-global-commands");
-      if (!btn) return;
+      const installBtn = document.getElementById("install-global-commands");
+      const uninstallBtn = document.getElementById("uninstall-global-commands");
+      if (!installBtn) return;
       if (typeof api.install_global_commands !== "function") {
         showRowFeedback("global_commands", false, "当前后端不支持");
         return;
       }
       globalCommandsBusy = true;
-      btn.disabled = true;
-      const idleText = btn.textContent;
-      btn.textContent = "添加中…";
+      installBtn.disabled = true;
+      if (uninstallBtn) uninstallBtn.disabled = true;
+      const idleText = installBtn.textContent;
+      installBtn.textContent = "安装中…";
       try {
         const res = await api.install_global_commands();
         if (res && res.ok) {
-          showRowFeedback("global_commands", true, res.message || "已添加到全局环境");
+          window.__globalBinDir = res.bin_dir || "";
+          showRowFeedback("global_commands", true, res.message || "已安装全局命令");
           const statusEl = document.querySelector("[data-global-commands-status]");
           if (statusEl) statusEl.textContent = `已安装：${res.bin_dir}（新开终端后生效）`;
-          btn.textContent = "重新安装全局命令";
+          renderGlobalCommandButtons(true);
         } else {
-          showRowFeedback("global_commands", false, (res && (res.message || res.msg)) || "添加失败");
-          btn.textContent = idleText;
+          showRowFeedback("global_commands", false, (res && (res.message || res.msg)) || "安装失败");
+          installBtn.textContent = idleText;
         }
       } catch (err) {
-        showRowFeedback("global_commands", false, `添加失败：${err && err.message ? err.message : err}`);
-        btn.textContent = idleText;
+        showRowFeedback("global_commands", false, `安装失败：${err && err.message ? err.message : err}`);
+        installBtn.textContent = idleText;
       } finally {
         globalCommandsBusy = false;
-        btn.disabled = settingsLoadState !== "ready";
+        installBtn.disabled = settingsLoadState !== "ready";
+        if (uninstallBtn) uninstallBtn.disabled = settingsLoadState !== "ready";
+      }
+    }
+
+    async function handleUninstallGlobalCommands() {
+      if (!api || globalCommandsBusy) return;
+      const installBtn = document.getElementById("install-global-commands");
+      const uninstallBtn = document.getElementById("uninstall-global-commands");
+      if (!uninstallBtn) return;
+      if (typeof api.uninstall_global_commands !== "function") {
+        showRowFeedback("global_commands", false, "当前后端不支持卸载");
+        return;
+      }
+      globalCommandsBusy = true;
+      uninstallBtn.disabled = true;
+      if (installBtn) installBtn.disabled = true;
+      const idleText = uninstallBtn.textContent;
+      uninstallBtn.textContent = "卸载中…";
+      try {
+        const res = await api.uninstall_global_commands();
+        if (res && res.ok) {
+          showRowFeedback("global_commands", true, res.message || "已卸载全局命令");
+          renderGlobalCommandButtons(false);
+          const statusEl = document.querySelector("[data-global-commands-status]");
+          if (statusEl) statusEl.textContent = "在终端里直接输入 vtools 打开界面，输入 vtools_cli 使用命令行";
+        } else {
+          showRowFeedback("global_commands", false, (res && (res.message || res.msg)) || "卸载失败");
+          uninstallBtn.textContent = idleText;
+        }
+      } catch (err) {
+        showRowFeedback("global_commands", false, `卸载失败：${err && err.message ? err.message : err}`);
+        uninstallBtn.textContent = idleText;
+      } finally {
+        globalCommandsBusy = false;
+        uninstallBtn.disabled = settingsLoadState !== "ready";
+        if (installBtn) installBtn.disabled = settingsLoadState !== "ready";
       }
     }
 
@@ -4267,6 +4337,10 @@
       const installGlobalBtn = document.getElementById("install-global-commands");
       if (installGlobalBtn) {
         installGlobalBtn.addEventListener("click", handleInstallGlobalCommands);
+      }
+      const uninstallGlobalBtn = document.getElementById("uninstall-global-commands");
+      if (uninstallGlobalBtn) {
+        uninstallGlobalBtn.addEventListener("click", handleUninstallGlobalCommands);
       }
 
       form.querySelectorAll("[data-pick-dir]").forEach((btn) => {
