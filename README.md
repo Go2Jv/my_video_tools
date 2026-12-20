@@ -150,7 +150,7 @@ uv pip install -U yt-dlp
 ## 命令行（CLI）
 
 `cli/vtool.py` 给命令行和 agent 用的，结果直接打印在终端，不写任务表（不掺和那些热闹）。
-在「设置 → 全局命令」里点过「添加到全局环境」之后，可以直接用 `vtools_cli` 代替 `python cli/vtool.py`，用 `vtools` 打开桌面界面。
+在「设置 → 全局命令」里点过「一键安装」之后，可以直接用 `vtools_cli` 代替 `python cli/vtool.py`，用 `vtools` 打开桌面界面。
 
 ```bash
 python cli/vtool.py -h | --help        # 看帮助
@@ -195,7 +195,7 @@ my_videos_tool/
 │   └── extract_audio.py        # 分离音频
 ├── ytdlp_service/
 │   └── video_download_service.py  # 视频下载
-├── platform_utils.py           # 跨平台工具（子进程参数、ffmpeg 路径、错误文本清洗）
+├── platform_utils.py           # 跨平台工具（子进程参数、ffmpeg 路径、错误文本清洗、全局命令安装/卸载）
 ├── db.sqlite3                  # SQLite 数据库（首次运行自动创建）
 ├── videos/                     # 默认下载目录
 ├── zip_videos/                 # 默认压缩目录
