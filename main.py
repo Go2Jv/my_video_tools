@@ -32,7 +32,7 @@ from ffmpeg_service.extract_audio import extract_audio as _extract_audio
 from ffmpeg_service.extract_video import extract_video as _extract_video
 from ffmpeg_service.zap_videos import zap_video as _zap_video
 from ytdlp_service.video_download_service import download_video as _download_video
-from platform_utils import subprocess_kwargs
+from platform_utils import install_global_commands, subprocess_kwargs
 
 
 ROOT_DIR = Path(__file__).resolve().parent
@@ -219,6 +219,24 @@ class Api:
 
     def get_platform(self):
         return {"ok": True, "platform": sys.platform, "is_mac": IS_MAC, "is_windows": IS_WINDOWS}
+
+    def install_global_commands(self):
+        """把 vtools / vtools_cli 两个命令加到全局环境（生成启动脚本 + 写入 PATH）"""
+        return install_global_commands()
+
+    def get_global_commands_status(self):
+        """查看 vtools / vtools_cli 是否已经安装到全局环境"""
+        from platform_utils import _global_bin_dir
+
+        bin_dir = _global_bin_dir()
+        names = ("vtools.cmd", "vtools_cli.cmd") if IS_WINDOWS else ("vtools", "vtools_cli")
+        installed = [n for n in names if (bin_dir / n).is_file()]
+        return {
+            "ok": True,
+            "installed": len(installed) == len(names),
+            "bin_dir": str(bin_dir),
+            "commands": installed,
+        }
 
     @staticmethod
     def _is_truthy(value):

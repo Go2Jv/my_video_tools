@@ -1720,6 +1720,12 @@
       color: var(--text);
     }
 
+    .toggle-hint {
+      font-size: 0.75rem;
+      color: var(--text-2);
+      line-height: 1.45;
+    }
+
     .switch {
       position: relative;
       display: inline-flex;
@@ -2502,6 +2508,23 @@
                     <span class="switch-track" aria-hidden="true"></span>
                   </label>
                 </div>
+              </div>
+            </section>
+
+            <section class="setting-section">
+              <h3 class="section-title">全局命令</h3>
+              <div class="field" data-setting-row="global_commands">
+                <div class="field-head">
+                  <label for="install-global-commands">命令行快捷命令</label>
+                  <span class="row-feedback" data-feedback="global_commands" role="status" aria-live="polite"></span>
+                </div>
+                <div class="toggle-row">
+                  <div class="toggle-text">
+                    <span class="toggle-hint" data-global-commands-status>在终端里直接输入 vtools 打开界面，输入 vtools_cli 使用命令行</span>
+                  </div>
+                  <button type="button" class="btn secondary compact" id="install-global-commands">添加到全局环境</button>
+                </div>
+                <p class="hint">会在 ~/.local/bin 生成 vtools / vtools_cli 启动脚本，并把该目录加入 PATH；macOS 下写入 shell 配置文件，Windows 下写入用户环境变量。新开终端后生效。</p>
               </div>
             </section>
 
@@ -3876,6 +3899,7 @@
       applySettingsToUi(setting);
       setSettingsState("ready");
       refreshEnvironment({ manual: false });
+      refreshGlobalCommandsStatus();
       return true;
     }
 
@@ -4143,6 +4167,58 @@
       }
     }
 
+    let globalCommandsBusy = false;
+
+    async function refreshGlobalCommandsStatus() {
+      if (!api || typeof api.get_global_commands_status !== "function") return;
+      try {
+        const res = await api.get_global_commands_status();
+        if (!res || typeof res !== "object") return;
+        const btn = document.getElementById("install-global-commands");
+        const statusEl = document.querySelector("[data-global-commands-status]");
+        if (btn) {
+          btn.textContent = res.installed ? "重新安装全局命令" : "添加到全局环境";
+        }
+        if (statusEl && res.installed) {
+          statusEl.textContent = `已安装：${res.bin_dir}（新开终端后生效）`;
+        }
+      } catch (err) {
+        // 忽略：状态查询失败不影响使用
+      }
+    }
+
+    async function handleInstallGlobalCommands() {
+      if (!api || globalCommandsBusy) return;
+      const btn = document.getElementById("install-global-commands");
+      if (!btn) return;
+      if (typeof api.install_global_commands !== "function") {
+        showRowFeedback("global_commands", false, "当前后端不支持");
+        return;
+      }
+      globalCommandsBusy = true;
+      btn.disabled = true;
+      const idleText = btn.textContent;
+      btn.textContent = "添加中…";
+      try {
+        const res = await api.install_global_commands();
+        if (res && res.ok) {
+          showRowFeedback("global_commands", true, res.message || "已添加到全局环境");
+          const statusEl = document.querySelector("[data-global-commands-status]");
+          if (statusEl) statusEl.textContent = `已安装：${res.bin_dir}（新开终端后生效）`;
+          btn.textContent = "重新安装全局命令";
+        } else {
+          showRowFeedback("global_commands", false, (res && (res.message || res.msg)) || "添加失败");
+          btn.textContent = idleText;
+        }
+      } catch (err) {
+        showRowFeedback("global_commands", false, `添加失败：${err && err.message ? err.message : err}`);
+        btn.textContent = idleText;
+      } finally {
+        globalCommandsBusy = false;
+        btn.disabled = settingsLoadState !== "ready";
+      }
+    }
+
     function bindSettings() {
       const drawer = document.getElementById("settings-drawer");
       const form = document.getElementById("form-settings");
@@ -4187,6 +4263,11 @@
       form.querySelectorAll("[data-update-env]").forEach((btn) => {
         btn.addEventListener("click", () => handleUpdateEnv(btn.dataset.updateEnv));
       });
+
+      const installGlobalBtn = document.getElementById("install-global-commands");
+      if (installGlobalBtn) {
+        installGlobalBtn.addEventListener("click", handleInstallGlobalCommands);
+      }
 
       form.querySelectorAll("[data-pick-dir]").forEach((btn) => {
         btn.addEventListener("click", () => handlePickPath(btn.dataset.pickDir, "dir", btn));

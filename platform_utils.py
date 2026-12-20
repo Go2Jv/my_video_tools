@@ -1,3 +1,4 @@
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -77,3 +78,161 @@ def clean_error_text_short(text, limit: int = 2000) -> str:
     if len(cleaned) > limit:
         cleaned = cleaned[:limit].rstrip() + "…"
     return cleaned
+
+
+# ---------------------------------------------------------------------------
+# 「添加到全局环境」：生成 vtools / vtools_cli 启动脚本并确保目录在 PATH 中
+# ---------------------------------------------------------------------------
+
+ROOT_DIR = Path(__file__).resolve().parent
+MARKER = "# my_videos_tool global commands"
+
+
+def _global_bin_dir() -> Path:
+    """统一放到 ~/.local/bin（和 uv 等工具一致），由 PATH 逻辑负责把它加进全局路径"""
+    return Path.home() / ".local" / "bin"
+
+
+def _wrapper_content(command: str) -> str:
+    """包装脚本内容：用运行本程序的那个 Python 解释器执行入口文件"""
+    python_exe = sys.executable
+    if sys.platform.startswith("win"):
+        # Windows 用 .cmd 批处理；pythonw 不弹黑框（可视化界面用）
+        if command == "vtools":
+            py = python_exe
+            pw = str(Path(python_exe).with_name("pythonw.exe"))
+            if Path(pw).is_file():
+                py = pw
+        else:
+            py = python_exe
+        target = "main.py" if command == "vtools" else "cli/vtool.py"
+        return (
+            "@echo off\r\n"
+            f"\"{py}\" \"{ROOT_DIR / target}\" %*\r\n"
+        )
+    target = "main.py" if command == "vtools" else "cli/vtool.py"
+    return (
+        "#!/bin/sh\n"
+        f"exec \"{python_exe}\" \"{ROOT_DIR / target}\" \"$@\"\n"
+    )
+
+
+def _path_line(bin_dir: Path) -> str:
+    return f'export PATH="{bin_dir}:$PATH"  {MARKER}'
+
+
+def _shell_rc_files():
+    """需要写入 PATH 的 shell 配置文件"""
+    home = Path.home()
+    if sys.platform.startswith("win"):
+        return []
+    shell = os.environ.get("SHELL", "")
+    files = []
+    if "zsh" in shell:
+        files.append(home / ".zshrc")
+    elif "bash" in shell:
+        files.append(home / ".bash_profile")
+        files.append(home / ".bashrc")
+    else:
+        files.append(home / ".profile")
+    return files
+
+
+def _ensure_posix_path(bin_dir: Path):
+    """确保 shell 配置文件里有 bin_dir 的 PATH 行；返回改了的配置文件列表"""
+    changed = []
+    line = _path_line(bin_dir)
+    for rc in _shell_rc_files():
+        try:
+            content = rc.read_text(encoding="utf-8") if rc.is_file() else ""
+        except OSError:
+            content = ""
+        if MARKER in content and str(bin_dir) in content:
+            continue
+        try:
+            rc.parent.mkdir(parents=True, exist_ok=True)
+            if content and not content.endswith("\n"):
+                content += "\n"
+            rc.write_text(content + ("\n" if content else "") + line + "\n", encoding="utf-8")
+            changed.append(str(rc))
+        except OSError:
+            continue
+    # 当前进程的 PATH 也加上（虽然只对当前进程有效）
+    env_path = os.environ.get("PATH", "")
+    if str(bin_dir) not in env_path.split(os.pathsep):
+        os.environ["PATH"] = str(bin_dir) + os.pathsep + env_path
+    return changed
+
+
+def _ensure_windows_path(bin_dir: Path):
+    """把目录写入 Windows 用户 PATH（注册表 HKCU\\Environment\\Path），并广播环境变量变更"""
+    import winreg
+
+    changed = []
+    try:
+        with winreg.OpenKey(
+            winreg.HKEY_CURRENT_USER, "Environment", 0, winreg.KEY_READ | winreg.KEY_SET_VALUE
+        ) as key:
+            try:
+                old_value, value_type = winreg.QueryValueEx(key, "Path")
+            except FileNotFoundError:
+                old_value, value_type = "", winreg.REG_EXPAND_SZ
+            parts = [p for p in str(old_value).split(";") if p]
+            if not any(Path(p).resolve() == bin_dir.resolve() for p in parts if p):
+                parts.append(str(bin_dir))
+                winreg.SetValueEx(key, "Path", 0, value_type or winreg.REG_EXPAND_SZ, ";".join(parts))
+                changed.append("HKCU\\Environment\\Path")
+    except OSError:
+        pass
+
+    # 广播 WM_SETTINGCHANGE，让之后新开的终端能读到新的 PATH
+    try:
+        import ctypes
+
+        HWND_BROADCAST = 0xFFFF
+        WM_SETTINGCHANGE = 0x001A
+        SMTO_ABORTIFHUNG = 0x0002
+        result = ctypes.c_ulong()
+        ctypes.windll.user32.SendMessageTimeoutW(
+            HWND_BROADCAST, WM_SETTINGCHANGE, 0, "Environment", SMTO_ABORTIFHUNG, 5000, ctypes.byref(result)
+        )
+    except Exception:
+        pass
+    return changed
+
+
+def install_global_commands() -> dict:
+    """在全局环境安装 vtools / vtools_cli 命令。
+    返回 {"ok", "message", "bin_dir", "commands": [...], "path_changed": [...]}"""
+    try:
+        bin_dir = _global_bin_dir()
+        bin_dir.mkdir(parents=True, exist_ok=True)
+
+        created = []
+        for name in ("vtools", "vtools_cli"):
+            filename = f"{name}.cmd" if sys.platform.startswith("win") else name
+            target = bin_dir / filename
+            content = _wrapper_content(name)
+            try:
+                target.write_text(content, encoding="utf-8", newline="")
+                if not sys.platform.startswith("win"):
+                    target.chmod(target.stat().st_mode | 0o111)
+                created.append(str(target))
+            except OSError as e:
+                return {"ok": False, "message": f"写入 {target} 失败：{e}", "bin_dir": str(bin_dir)}
+
+        path_changed = []
+        if sys.platform.startswith("win"):
+            path_changed = _ensure_windows_path(bin_dir)
+        else:
+            path_changed = _ensure_posix_path(bin_dir)
+
+        return {
+            "ok": True,
+            "message": "已添加到全局环境",
+            "bin_dir": str(bin_dir),
+            "commands": created,
+            "path_changed": path_changed,
+        }
+    except Exception as e:  # noqa: BLE001
+        return {"ok": False, "message": f"添加失败：{e}", "bin_dir": ""}
