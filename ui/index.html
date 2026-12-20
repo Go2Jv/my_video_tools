@@ -1,0 +1,4422 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>视频工具</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #F8F9FA;
+      --surface: #FFFFFF;
+      --surface-subtle: #F4F4F5;
+      --surface-hover: #F4F4F5;
+      --border: #E4E4E7;
+      --border-strong: #D4D4D8;
+      --text: #18181B;
+      --text-2: #71717A;
+      --text-3: #A1A1AA;
+      --accent: #18181B;
+      --accent-hover: #27272A;
+      --on-accent: #FFFFFF;
+      --blue: #2563EB;
+      --focus-ring: rgba(37, 99, 235, 0.16);
+      --ok: #15803D;
+      --ok-bg: #ECFDF3;
+      --err: #B91C1C;
+      --err-bg: #FEF2F2;
+      --run: #2563EB;
+      --run-bg: #EFF6FF;
+      --pending: #52525B;
+      --pending-bg: #F4F4F5;
+      --scrollbar-thumb: #D4D4D8;
+      --scrollbar-thumb-hover: #A1A1AA;
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --fs: 1;
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #09090B;
+        --surface: #111113;
+        --surface-subtle: #18181B;
+        --surface-hover: #1F1F23;
+        --border: #27272A;
+        --border-strong: #3F3F46;
+        --text: #FAFAFA;
+        --text-2: #A1A1AA;
+        --text-3: #71717A;
+        --accent: #FAFAFA;
+        --accent-hover: #E4E4E7;
+        --on-accent: #18181B;
+        --blue: #60A5FA;
+        --focus-ring: rgba(96, 165, 250, 0.25);
+        --ok: #4ADE80;
+        --ok-bg: #0F2A18;
+        --err: #F87171;
+        --err-bg: #2A1414;
+        --run: #60A5FA;
+        --run-bg: #13233A;
+        --pending: #A1A1AA;
+        --pending-bg: #1F1F23;
+        --scrollbar-thumb: #3F3F46;
+        --scrollbar-thumb-hover: #52525B;
+      }
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    html {
+      height: 100%;
+      font-size: calc(17px * var(--fs));
+    }
+
+    body {
+      height: 100%;
+    }
+
+    @media (max-width: 980px) {
+      :root {
+        --fs: 0.97;
+      }
+    }
+
+    @media (max-width: 820px) {
+      :root {
+        --fs: 0.94;
+      }
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 0.875rem;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+      -webkit-user-select: none;
+      overflow: hidden;
+    }
+
+    input,
+    textarea {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    button,
+    input,
+    textarea {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    svg {
+      display: block;
+    }
+
+    code,
+    .mono {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--scrollbar-thumb) transparent;
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--scrollbar-thumb);
+      border: 2px solid transparent;
+      border-radius: var(--radius-sm);
+      background-clip: content-box;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--scrollbar-thumb-hover);
+      border: 2px solid transparent;
+      background-clip: content-box;
+    }
+
+    /* 应用外框 */
+    .app {
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      flex: none;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      height: 44px;
+      padding: 0 14px;
+      max-width: 1320px;
+      margin: 0 auto;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      font-size: 0.875rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+    }
+
+    .tool-tabs {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      padding: 2px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      margin-left: 6px;
+    }
+
+    .tool-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 26px;
+      padding: 0 9px;
+      border: 0;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text-2);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 120ms ease, color 120ms ease;
+    }
+
+    .tool-tab svg {
+      width: 13px;
+      height: 13px;
+      flex: none;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .tool-tab:hover {
+      color: var(--text);
+    }
+
+    .tool-tab[aria-current="page"] {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(24, 24, 27, 0.06);
+    }
+
+    .tool-tab:focus-visible,
+    .btn:focus-visible,
+    .icon-btn:focus-visible,
+    .filter-tab:focus-visible,
+    .link-btn:focus-visible,
+    .task-target:focus-visible,
+    .error-toggle:focus-visible {
+      outline: 2px solid var(--blue);
+      outline-offset: 1px;
+    }
+
+    .settings-trigger {
+      margin-left: auto;
+      height: 28px;
+      padding: 0 8px;
+      font-size: 0.8125rem;
+    }
+
+    /* 主工作区 */
+    .workspace {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 12px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow: hidden;
+    }
+
+    .panels {
+      flex: none;
+    }
+
+    .creation-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+    }
+
+    .creation-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 9px;
+    }
+
+    .creation-title {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .creation-title h1 {
+      margin: 0;
+      font-size: 0.875rem;
+      font-weight: 600;
+      line-height: 1.3;
+      white-space: nowrap;
+    }
+
+    .creation-title p {
+      margin: 0;
+      font-size: 0.8125rem;
+      color: var(--text-2);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .creation-out {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+      max-width: 55%;
+      font-size: 0.75rem;
+      color: var(--text-2);
+      flex: 0 1 auto;
+    }
+
+    .creation-out span {
+      flex: none;
+    }
+
+    .creation-out code {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 0.75rem;
+      color: var(--text-2);
+    }
+
+    .composer {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .dep-warning {
+      margin: 0;
+      padding: 6px 9px;
+      border: 1px solid var(--err-bg);
+      border-radius: var(--radius-sm);
+      background: var(--err-bg);
+      color: var(--err);
+      font-size: 0.75rem;
+      line-height: 1.45;
+    }
+
+    .composer-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .composer-input {
+      flex: 1;
+      min-width: 0;
+      height: 32px;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.8125rem;
+    }
+
+    .composer-options {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      padding-top: 2px;
+    }
+
+    .option-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .option-label {
+      flex: none;
+      font-size: 0.75rem;
+      color: var(--text-2);
+      white-space: nowrap;
+    }
+
+    .segmented {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 2px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+    }
+
+    .seg-btn {
+      height: 22px;
+      padding: 0 7px;
+      border: 0;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text-2);
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.6875rem;
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color 120ms ease, color 120ms ease;
+    }
+
+    .seg-btn:hover:not(:disabled) {
+      color: var(--text);
+    }
+
+    .seg-btn[aria-pressed="true"] {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(24, 24, 27, 0.06);
+    }
+
+    .seg-btn:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+
+    .seg-btn:focus-visible {
+      outline: 2px solid var(--blue);
+      outline-offset: 1px;
+    }
+
+    .inline-select {
+      height: 26px;
+      padding: 0 22px 0 7px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background-color: var(--bg);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2371717A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 5px center;
+      background-size: 11px;
+      color: var(--text);
+      font-size: 0.75rem;
+      outline: none;
+      cursor: pointer;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    .inline-select:hover:not(:disabled) {
+      border-color: var(--border-strong);
+    }
+
+    .inline-select:focus-visible {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px var(--focus-ring);
+    }
+
+    .inline-select:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+
+    .inline-select option {
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .composer-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 16px;
+    }
+
+    .composer-foot .result {
+      flex: 1;
+      text-align: right;
+      min-width: 0;
+    }
+
+    .hint {
+      margin: 0;
+      font-size: 0.75rem;
+      color: var(--text-2);
+    }
+
+    .field-error {
+      margin: 0;
+      font-size: 0.75rem;
+      color: var(--err);
+    }
+
+    .result {
+      margin: 0;
+      font-size: 0.75rem;
+      color: var(--text-2);
+      overflow-wrap: anywhere;
+    }
+
+    .result.ok {
+      color: var(--ok);
+    }
+
+    .result.err {
+      color: var(--err);
+    }
+
+    /* 表单控件 */
+    .text-input,
+    .path-input {
+      width: 100%;
+      height: 30px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--text);
+      padding: 4px 8px;
+      font-size: 0.8125rem;
+      line-height: 1.4;
+      outline: none;
+      transition: border-color 120ms ease, box-shadow 120ms ease;
+    }
+
+    .path-input {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.8125rem;
+    }
+
+    .text-input::placeholder,
+    .path-input::placeholder {
+      color: var(--text-2);
+    }
+
+    .text-input:focus,
+    .path-input:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px var(--focus-ring);
+    }
+
+    .text-input[aria-invalid="true"],
+    .path-input[aria-invalid="true"] {
+      border-color: var(--err);
+    }
+
+    .text-input:disabled,
+    .path-input:disabled {
+      background: var(--bg);
+      color: var(--text-2);
+      cursor: default;
+    }
+
+    .select-input {
+      padding-right: 24px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2371717A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 6px center;
+      background-size: 12px;
+      cursor: pointer;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    .select-input option {
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .timeout-input {
+      width: 88px;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .timeout-input::-webkit-inner-spin-button,
+    .timeout-input::-webkit-outer-spin-button {
+      opacity: 0.5;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field label {
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--text-2);
+    }
+
+    .field-inline {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .field-inline .unit {
+      font-size: 0.8125rem;
+      color: var(--text-2);
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 8px;
+    }
+
+    /* 按钮 */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 32px;
+      padding: 0 11px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      line-height: 1;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, opacity 120ms ease;
+    }
+
+    .btn:disabled {
+      cursor: default;
+      opacity: 0.5;
+    }
+
+    .btn.primary {
+      background: var(--accent);
+      color: var(--on-accent);
+    }
+
+    .btn.primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn.secondary {
+      background: var(--surface);
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .btn.secondary:hover:not(:disabled) {
+      background: var(--surface-subtle);
+    }
+
+    .btn.ghost {
+      background: transparent;
+      color: var(--text-2);
+    }
+
+    .btn.ghost:hover:not(:disabled) {
+      background: var(--surface-subtle);
+      color: var(--text);
+    }
+
+    .btn.compact {
+      height: 30px;
+      padding: 0 9px;
+      font-size: 0.8125rem;
+    }
+
+    .btn[data-shortcut]::after {
+      content: attr(data-shortcut);
+      margin-left: 3px;
+      font-family: var(--mono);
+      font-size: 0.6875rem;
+      font-weight: 400;
+      opacity: 0.65;
+    }
+
+    .btn:disabled[data-shortcut]::after {
+      display: none;
+    }
+
+    .btn.reset-btn {
+      height: 30px;
+      padding: 0 8px;
+      font-size: 0.8125rem;
+    }
+
+    .btn.reset-btn.danger {
+      color: var(--err);
+    }
+
+    .btn.reset-btn.danger:hover:not(:disabled) {
+      background: var(--err-bg);
+      color: var(--err);
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      flex: none;
+      padding: 0;
+      border: 0;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text-2);
+      cursor: pointer;
+      transition: background-color 120ms ease, color 120ms ease, opacity 120ms ease;
+    }
+
+    .icon-btn svg {
+      width: 13px;
+      height: 13px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .icon-btn:hover:not(:disabled) {
+      background: var(--surface-subtle);
+      color: var(--text);
+    }
+
+    .icon-btn:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
+    .icon-btn.danger:hover:not(:disabled) {
+      background: var(--err-bg);
+      color: var(--err);
+    }
+
+    .link-btn {
+      border: 0;
+      background: none;
+      padding: 1px 3px;
+      border-radius: var(--radius-sm);
+      font: inherit;
+      font-size: 0.75rem;
+      color: var(--text-2);
+      cursor: pointer;
+    }
+
+    .link-btn:hover {
+      color: var(--text);
+    }
+
+    /* 待处理清单 */
+    .item-box {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background: var(--surface);
+    }
+
+    .item-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      max-height: 98px;
+      overflow-y: auto;
+    }
+
+    .item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 6px 5px 9px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .item-list .item:last-child {
+      border-bottom: none;
+    }
+
+    .item-text {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .item-primary {
+      flex: 0 1 auto;
+      max-width: 48%;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .item-primary:only-child {
+      max-width: 100%;
+    }
+
+    .item-secondary {
+      flex: 1 1 auto;
+      min-width: 0;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.75rem;
+      color: var(--text-2);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .item .icon-btn {
+      width: 22px;
+      height: 22px;
+    }
+
+    .item-box-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 3px 6px 3px 9px;
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .item-count {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.75rem;
+      color: var(--text-2);
+    }
+
+    .spinner {
+      width: 11px;
+      height: 11px;
+      flex: none;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      border-radius: 50%;
+      animation: spin 700ms linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    /* 任务队列 */
+    .queue {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .queue-head {
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .queue-head h2 {
+      margin: 0;
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+
+    .queue-tools {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn.ghost.clear-tasks-btn {
+      height: 26px;
+      padding: 0 7px;
+      gap: 4px;
+      font-size: 0.75rem;
+    }
+
+    .clear-tasks-btn svg {
+      width: 12px;
+      height: 12px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .btn.ghost.clear-tasks-btn:hover:not(:disabled) {
+      color: var(--err);
+      background: var(--err-bg);
+    }
+
+    .filter-tabs {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      padding: 2px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .filter-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 22px;
+      padding: 0 7px;
+      border: 0;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text-2);
+      font-size: 0.75rem;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 120ms ease, color 120ms ease;
+    }
+
+    .filter-tab:hover {
+      color: var(--text);
+    }
+
+    .filter-tab[aria-pressed="true"] {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(24, 24, 27, 0.06);
+    }
+
+    .filter-count {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.6875rem;
+      color: var(--text-2);
+    }
+
+    .queue-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    .task-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .task-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      transition: background-color 120ms ease;
+    }
+
+    .task-list .task-item:last-child {
+      border-bottom: none;
+    }
+
+    .task-item:hover {
+      background: var(--bg);
+    }
+
+    .task-type {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      flex: none;
+      margin-top: 1px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      color: var(--text-2);
+    }
+
+    .task-type svg {
+      width: 13px;
+      height: 13px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .task-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .task-target {
+      display: flex;
+      align-items: baseline;
+      gap: 7px;
+      width: 100%;
+      min-width: 0;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .task-target:disabled {
+      cursor: default;
+    }
+
+    .task-name {
+      flex: 0 1 auto;
+      max-width: 60%;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .task-name.solo {
+      flex: 1 1 auto;
+      max-width: 100%;
+    }
+
+    .task-target:hover:not(:disabled) .task-name {
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .task-path {
+      flex: 1 1 auto;
+      min-width: 0;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.75rem;
+      color: var(--text-2);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .task-folder {
+      display: inline-flex;
+      flex: none;
+      color: var(--text-2);
+      opacity: 0.5;
+      transition: opacity 120ms ease;
+    }
+
+    .task-target:hover:not(:disabled) .task-folder {
+      opacity: 1;
+    }
+
+    .task-folder svg {
+      width: 12px;
+      height: 12px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .task-meta-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px 10px;
+      min-height: 16px;
+    }
+
+    .task-type-label {
+      font-size: 0.75rem;
+      color: var(--text-2);
+    }
+
+    .task-time,
+    .task-elapsed {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.75rem;
+      color: var(--text-2);
+    }
+
+    .task-elapsed {
+      color: var(--blue);
+    }
+
+    .error-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      margin-left: -3px;
+      padding: 1px 4px;
+      border: 0;
+      border-radius: var(--radius-sm);
+      background: none;
+      color: var(--err);
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+
+    .error-toggle:hover {
+      background: var(--err-bg);
+    }
+
+    .error-toggle svg {
+      width: 11px;
+      height: 11px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: transform 120ms ease;
+    }
+
+    .error-toggle[aria-expanded="true"] svg {
+      transform: rotate(180deg);
+    }
+
+    .task-error {
+      margin: 3px 0 1px;
+      padding: 7px 9px;
+      max-height: 160px;
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .task-side {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex: none;
+      margin-top: 1px;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 21px;
+      padding: 0 7px;
+      border-radius: var(--radius-sm);
+      font-size: 0.75rem;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 5px;
+      height: 5px;
+      flex: none;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .status-badge.pending {
+      color: var(--pending);
+      background: var(--pending-bg);
+    }
+
+    .status-badge.running {
+      color: var(--run);
+      background: var(--run-bg);
+    }
+
+    .status-badge.running .status-dot {
+      animation: status-pulse 1.2s ease-in-out infinite;
+    }
+
+    .status-badge.success {
+      color: var(--ok);
+      background: var(--ok-bg);
+    }
+
+    .status-badge.failed {
+      color: var(--err);
+      background: var(--err-bg);
+    }
+
+    @keyframes status-pulse {
+      0%,
+      100% {
+        opacity: 0.3;
+      }
+      50% {
+        opacity: 1;
+      }
+    }
+
+    .task-actions {
+      display: flex;
+      align-items: center;
+      gap: 1px;
+    }
+
+    .task-actions .icon-btn {
+      width: 24px;
+      height: 24px;
+    }
+
+    .task-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 48px 20px;
+      text-align: center;
+    }
+
+    .task-empty .empty-icon {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg);
+      color: var(--text-2);
+    }
+
+    .task-empty svg {
+      width: 15px;
+      height: 15px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .task-empty p {
+      margin: 0;
+      max-width: 340px;
+      font-size: 0.8125rem;
+      color: var(--text-2);
+    }
+
+    /* 设置抽屉 */
+    .drawer {
+      position: fixed;
+      inset: 0 0 0 auto;
+      width: min(404px, 92vw);
+      height: 100vh;
+      max-height: 100vh;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      border-left: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: -8px 0 24px rgba(24, 24, 27, 0.08);
+      overflow: hidden;
+    }
+
+    .drawer:not([open]) {
+      display: none;
+    }
+
+    .drawer[open] {
+      display: flex;
+      flex-direction: column;
+      animation: drawer-in 160ms ease-out;
+    }
+
+    .drawer::backdrop {
+      background: rgba(24, 24, 27, 0.24);
+      animation: fade-in 160ms ease-out;
+    }
+
+    @keyframes drawer-in {
+      from {
+        transform: translateX(12px);
+        opacity: 0.6;
+      }
+      to {
+        transform: none;
+        opacity: 1;
+      }
+    }
+
+    @keyframes fade-in {
+      from {
+        opacity: 0;
+      }
+      to {
+        opacity: 1;
+      }
+    }
+
+    .drawer-shell {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .drawer-head {
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .drawer-head h2 {
+      margin: 0;
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+
+    .drawer-form {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .drawer-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 12px 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .setting-section {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .setting-section + .setting-section,
+    .advanced,
+    .settings-restore {
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 24px;
+    }
+
+    .section-tools {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .settings-loading,
+    .settings-load-error {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      font-size: 0.75rem;
+      color: var(--text-2);
+    }
+
+    .settings-load-error {
+      justify-content: space-between;
+      color: var(--err);
+      border-color: var(--err-bg);
+      background: var(--err-bg);
+    }
+
+    .settings-loading .spinner {
+      width: 12px;
+      height: 12px;
+    }
+
+    .settings-content {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      transition: opacity 140ms ease;
+    }
+
+    .drawer-form.is-loading .settings-content,
+    .drawer-form.is-error .settings-content {
+      opacity: 0.45;
+    }
+
+    .field-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 17px;
+    }
+
+    .row-feedback {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      min-width: 0;
+      font-size: 0.75rem;
+      line-height: 1.2;
+      color: var(--text-2);
+      opacity: 0;
+      transform: translateY(1px);
+      transition: opacity 160ms ease, transform 160ms ease;
+      white-space: nowrap;
+    }
+
+    .row-feedback.show {
+      opacity: 1;
+      transform: none;
+    }
+
+    .row-feedback.ok {
+      color: var(--ok);
+    }
+
+    .row-feedback.err {
+      color: var(--err);
+    }
+
+    .row-feedback-icon {
+      display: inline-flex;
+      flex: none;
+    }
+
+    .row-feedback-icon svg {
+      width: 11px;
+      height: 11px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .input-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .input-row .path-input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .input-row .icon-btn {
+      width: 30px;
+      height: 30px;
+      flex: none;
+    }
+
+    .path-input[readonly] {
+      cursor: default;
+      caret-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      background: var(--bg);
+    }
+
+    .path-input[readonly]:focus {
+      border-color: var(--border-strong);
+      box-shadow: none;
+    }
+
+    .env-refresh {
+      height: 24px;
+      padding: 0 6px;
+      font-size: 0.75rem;
+      gap: 4px;
+    }
+
+    .env-refresh svg {
+      width: 12px;
+      height: 12px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .env-list {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+    }
+
+    .env-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .env-row:last-child {
+      border-bottom: none;
+    }
+
+    .env-dot {
+      width: 6px;
+      height: 6px;
+      flex: none;
+      margin-top: 4px;
+      border-radius: 50%;
+      background: var(--text-2);
+    }
+
+    .env-dot.ok {
+      background: var(--ok);
+    }
+
+    .env-dot.warn {
+      background: var(--err);
+    }
+
+    .env-dot.pending {
+      animation: status-pulse 1.2s ease-in-out infinite;
+    }
+
+    .env-info {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .env-main {
+      display: flex;
+      align-items: baseline;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .env-name {
+      flex: none;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .env-value {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.75rem;
+      color: var(--text-2);
+    }
+
+    .env-value.missing {
+      color: var(--err);
+    }
+
+    .env-detail {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.6875rem;
+      color: var(--text-2);
+    }
+
+    .env-detail.missing {
+      font-family: var(--font);
+      color: var(--err);
+    }
+
+.env-side {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex: none;
+      margin-left: auto;
+    }
+
+    .env-update {
+      height: 22px;
+      padding: 0 7px;
+      gap: 4px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.6875rem;
+    }
+
+    .env-update:hover:not(:disabled) {
+      background: var(--surface-subtle);
+    }
+
+    .env-update.is-busy {
+      opacity: 0.75;
+      cursor: default;
+    }
+
+    .env-update svg {
+      width: 11px;
+      height: 11px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .env-feedback {
+      min-width: 0;
+      max-width: 150px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 0.6875rem;
+      color: var(--text-2);
+      opacity: 0;
+      transition: opacity 160ms ease;
+    }
+
+    .env-feedback.show {
+      opacity: 1;
+    }
+
+    .env-feedback.ok {
+      color: var(--ok);
+    }
+
+    .env-feedback.err {
+      color: var(--err);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 30px;
+    }
+
+    .toggle-text {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .toggle-title {
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .switch {
+      position: relative;
+      display: inline-flex;
+      width: 32px;
+      height: 18px;
+      flex: none;
+      cursor: pointer;
+    }
+
+    .switch input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .switch-track {
+      position: relative;
+      width: 32px;
+      height: 18px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      transition: background-color 140ms ease, border-color 140ms ease;
+    }
+
+    .switch-track::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--text-2);
+      transition: transform 140ms ease, background-color 140ms ease;
+    }
+
+    .switch input:checked + .switch-track {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .switch input:checked + .switch-track::after {
+      transform: translateX(14px);
+      background: var(--on-accent);
+    }
+
+    .switch input:focus-visible + .switch-track {
+      outline: 2px solid var(--blue);
+      outline-offset: 1px;
+    }
+
+    .switch input:disabled + .switch-track {
+      opacity: 0.5;
+    }
+
+    .advanced summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .advanced summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .advanced summary::before {
+      content: "";
+      width: 5px;
+      height: 5px;
+      border-right: 1.5px solid var(--text-2);
+      border-bottom: 1.5px solid var(--text-2);
+      transform: rotate(-45deg);
+      transition: transform 120ms ease;
+    }
+
+    .advanced[open] summary::before {
+      transform: rotate(45deg);
+    }
+
+    .advanced summary:focus-visible {
+      outline: 2px solid var(--blue);
+      outline-offset: 2px;
+      border-radius: var(--radius-sm);
+    }
+
+    .advanced-body {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-top: 10px;
+    }
+
+    .settings-meta {
+      margin: 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.75rem;
+      color: var(--text-2);
+    }
+
+    .settings-meta .mono {
+      font-size: 0.75rem;
+    }
+
+    .settings-restore {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 4px;
+    }
+
+
+    /* 轻提示 */
+    .toast-region {
+      position: fixed;
+      right: 14px;
+      bottom: 14px;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .toast {
+      max-width: 320px;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--text);
+      color: var(--surface);
+      font-size: 0.75rem;
+      line-height: 1.4;
+      box-shadow: 0 4px 12px rgba(24, 24, 27, 0.16);
+      overflow-wrap: anywhere;
+      animation: toast-in 140ms ease-out;
+    }
+
+    @keyframes toast-in {
+      from {
+        opacity: 0;
+        transform: translateY(3px);
+      }
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .topbar-inner {
+        height: auto;
+        min-height: 44px;
+        flex-wrap: wrap;
+        padding: 6px 10px;
+      }
+
+      .tool-tabs {
+        order: 3;
+        width: 100%;
+        margin-left: 0;
+        overflow-x: auto;
+      }
+
+      .workspace {
+        padding: 10px 10px 12px;
+      }
+
+      .creation-head {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .creation-out {
+        max-width: 100%;
+      }
+
+      .composer-row {
+        flex-wrap: wrap;
+      }
+
+      .composer-input {
+        flex-basis: 100%;
+      }
+
+      .composer-foot {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 3px;
+      }
+
+      .composer-foot .result {
+        text-align: left;
+      }
+
+      .queue-head {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .filter-tabs {
+        overflow-x: auto;
+      }
+
+      .field-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+      }
+
+      .spinner {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">视频工具</div>
+        <nav class="tool-tabs" aria-label="功能">
+          <button type="button" class="tool-tab" data-tool="download" aria-current="page">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3v12"/>
+              <path d="m7 10 5 5 5-5"/>
+              <path d="M5 21h14"/>
+            </svg>
+            <span>视频下载</span>
+          </button>
+          <button type="button" class="tool-tab" data-tool="zap">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 3v3a2 2 0 0 1-2 2H3"/>
+              <path d="M21 8h-3a2 2 0 0 1-2-2V3"/>
+              <path d="M3 16h3a2 2 0 0 1 2 2v3"/>
+              <path d="M16 21v-3a2 2 0 0 1 2-2h3"/>
+            </svg>
+            <span>视频压缩</span>
+          </button>
+          <button type="button" class="tool-tab" data-tool="extract_video">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2" y="6" width="14" height="12" rx="2"/>
+              <path d="m16 10 6-3v10l-6-3z"/>
+            </svg>
+            <span>分离视频</span>
+          </button>
+          <button type="button" class="tool-tab" data-tool="extract_audio">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M11 5 6 9H2v6h4l5 4z"/>
+              <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+              <path d="M19 5a10 10 0 0 1 0 14"/>
+            </svg>
+            <span>分离音频</span>
+          </button>
+        </nav>
+        <button type="button" class="btn ghost settings-trigger" id="open-settings" aria-haspopup="dialog" aria-controls="settings-drawer" aria-expanded="false">设置</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <div class="panels">
+        <section class="panel creation-card" data-panel="download">
+          <div class="creation-head">
+            <div class="creation-title">
+              <h1>视频下载</h1>
+              <p>粘贴链接，最高下载 1080p</p>
+            </div>
+            <div class="creation-out" title="保存位置">
+              <span>保存至</span>
+              <code data-dir="download"></code>
+            </div>
+          </div>
+          <form class="composer" id="form-download" novalidate>
+            <p class="dep-warning" data-dep-warning hidden role="alert"></p>
+            <div class="composer-row">
+              <input type="text" id="download-input" class="text-input composer-input item-input" placeholder="粘贴视频链接，回车提交" spellcheck="false" autocomplete="off">
+              <button type="button" class="btn secondary" data-item-add>添加</button>
+              <button type="submit" class="btn primary">开始下载</button>
+            </div>
+            <div class="composer-options">
+              <div class="option-group">
+                <span class="option-label">清晰度</span>
+                <div class="segmented" role="group" aria-label="下载清晰度">
+                  <button type="button" class="seg-btn" data-option="resolution" data-value="360p" aria-pressed="false">360p</button>
+                  <button type="button" class="seg-btn" data-option="resolution" data-value="720p" aria-pressed="false">720p</button>
+                  <button type="button" class="seg-btn" data-option="resolution" data-value="1080p" aria-pressed="true">1080p</button>
+                  <button type="button" class="seg-btn" data-option="resolution" data-value="1440p" aria-pressed="false">1440p</button>
+                  <button type="button" class="seg-btn" data-option="resolution" data-value="2160p" aria-pressed="false">2160p</button>
+                </div>
+              </div>
+              <div class="option-group">
+                <label class="option-label" for="download-browser">浏览器</label>
+                <select id="download-browser" class="inline-select" data-panel-select="browser" aria-label="使用哪个浏览器的登录状态">
+                  <option value="chrome" selected>Chrome</option>
+                  <option value="safari">Safari</option>
+                  <option value="firefox">Firefox</option>
+                  <option value="edge">Edge</option>
+                  <option value="brave">Brave</option>
+                  <option value="chromium">Chromium</option>
+                  <option value="opera">Opera</option>
+                  <option value="vivaldi">Vivaldi</option>
+                </select>
+              </div>
+            </div>
+            <p class="field-error" role="alert" hidden></p>
+            <div class="item-box" data-item-box hidden>
+              <ul class="item-list" data-item-list></ul>
+              <div class="item-box-foot">
+                <span class="item-count" data-item-count></span>
+                <button type="button" class="link-btn" data-item-clear>清空</button>
+              </div>
+            </div>
+            <div class="composer-foot">
+              <p class="hint">回车直接提交；粘贴多行或先添加多项，可批量提交。</p>
+              <p class="result" role="status" aria-live="polite"></p>
+            </div>
+          </form>
+        </section>
+
+        <section class="panel creation-card" data-panel="zap" hidden>
+          <div class="creation-head">
+            <div class="creation-title">
+              <h1>视频压缩</h1>
+              <p>重新编码为 H.264 / AAC 的 MP4，减小体积</p>
+            </div>
+            <div class="creation-out" title="保存位置">
+              <span>保存至</span>
+              <code data-dir="zap"></code>
+            </div>
+          </div>
+          <form class="composer" id="form-zap" novalidate>
+            <p class="dep-warning" data-dep-warning hidden role="alert"></p>
+            <div class="composer-row">
+              <input type="text" id="zap-input" class="text-input composer-input item-input" placeholder="粘贴视频路径，回车提交" spellcheck="false" autocomplete="off">
+              <button type="button" class="btn secondary" data-item-pick="video">选择文件</button>
+              <button type="submit" class="btn primary">开始压缩</button>
+            </div>
+            <div class="composer-options">
+              <div class="option-group">
+                <span class="option-label">质量</span>
+                <div class="segmented" role="group" aria-label="压缩质量（CRF，越小画质越好）">
+                  <button type="button" class="seg-btn" data-option="crf" data-value="18" aria-pressed="false" title="CRF 18：高画质">18 高画质</button>
+                  <button type="button" class="seg-btn" data-option="crf" data-value="23" aria-pressed="false" title="CRF 23：均衡">23 均衡</button>
+                  <button type="button" class="seg-btn" data-option="crf" data-value="28" aria-pressed="true" title="CRF 28：更小体积">28 小体积</button>
+                </div>
+              </div>
+              <div class="option-group">
+                <label class="option-label" for="zap-preset">速度</label>
+                <select id="zap-preset" class="inline-select" data-panel-select="preset" aria-label="压缩速度（x264 preset）">
+                  <option value="ultrafast">ultrafast</option>
+                  <option value="superfast">superfast</option>
+                  <option value="veryfast">veryfast</option>
+                  <option value="faster">faster</option>
+                  <option value="fast">fast</option>
+                  <option value="medium" selected>medium</option>
+                  <option value="slow">slow</option>
+                  <option value="slower">slower</option>
+                  <option value="veryslow">veryslow</option>
+                </select>
+              </div>
+            </div>
+            <p class="field-error" role="alert" hidden></p>
+            <div class="item-box" data-item-box hidden>
+              <ul class="item-list" data-item-list></ul>
+              <div class="item-box-foot">
+                <span class="item-count" data-item-count></span>
+                <button type="button" class="link-btn" data-item-clear>清空</button>
+              </div>
+            </div>
+            <div class="composer-foot">
+              <p class="hint">回车直接提交；可选择多个文件后批量提交。</p>
+              <p class="result" role="status" aria-live="polite"></p>
+            </div>
+          </form>
+        </section>
+
+        <section class="panel creation-card" data-panel="extract_video" hidden>
+          <div class="creation-head">
+            <div class="creation-title">
+              <h1>分离视频</h1>
+              <p>保留画面、移除声音，无损流拷贝</p>
+            </div>
+            <div class="creation-out" title="保存位置">
+              <span>保存至</span>
+              <code data-dir="extract_video"></code>
+            </div>
+          </div>
+          <form class="composer" id="form-extract-video" novalidate>
+            <p class="dep-warning" data-dep-warning hidden role="alert"></p>
+            <div class="composer-row">
+              <input type="text" id="extract-video-input" class="text-input composer-input item-input" placeholder="粘贴视频路径，回车提交" spellcheck="false" autocomplete="off">
+              <button type="button" class="btn secondary" data-item-pick="video">选择文件</button>
+              <button type="submit" class="btn primary">开始分离</button>
+            </div>
+            <p class="field-error" role="alert" hidden></p>
+            <div class="item-box" data-item-box hidden>
+              <ul class="item-list" data-item-list></ul>
+              <div class="item-box-foot">
+                <span class="item-count" data-item-count></span>
+                <button type="button" class="link-btn" data-item-clear>清空</button>
+              </div>
+            </div>
+            <div class="composer-foot">
+              <p class="hint">回车直接提交；可选择多个文件后批量提交。</p>
+              <p class="result" role="status" aria-live="polite"></p>
+            </div>
+          </form>
+        </section>
+
+        <section class="panel creation-card" data-panel="extract_audio" hidden>
+          <div class="creation-head">
+            <div class="creation-title">
+              <h1>分离音频</h1>
+              <p>保留音轨、移除画面，无损流拷贝</p>
+            </div>
+            <div class="creation-out" title="保存位置">
+              <span>保存至</span>
+              <code data-dir="extract_audio"></code>
+            </div>
+          </div>
+          <form class="composer" id="form-extract-audio" novalidate>
+            <p class="dep-warning" data-dep-warning hidden role="alert"></p>
+            <div class="composer-row">
+              <input type="text" id="extract-audio-input" class="text-input composer-input item-input" placeholder="粘贴视频路径，回车提交" spellcheck="false" autocomplete="off">
+              <button type="button" class="btn secondary" data-item-pick="video">选择文件</button>
+              <button type="submit" class="btn primary">开始分离</button>
+            </div>
+            <p class="field-error" role="alert" hidden></p>
+            <div class="item-box" data-item-box hidden>
+              <ul class="item-list" data-item-list></ul>
+              <div class="item-box-foot">
+                <span class="item-count" data-item-count></span>
+                <button type="button" class="link-btn" data-item-clear>清空</button>
+              </div>
+            </div>
+            <div class="composer-foot">
+              <p class="hint">回车直接提交；可选择多个文件后批量提交。</p>
+              <p class="result" role="status" aria-live="polite"></p>
+            </div>
+          </form>
+        </section>
+      </div>
+
+      <section class="queue" aria-labelledby="queue-title">
+        <div class="queue-head">
+          <h2 id="queue-title">任务队列</h2>
+          <div class="queue-tools">
+            <div class="filter-tabs" role="group" aria-label="筛选任务">
+              <button type="button" class="filter-tab" data-task-filter="all" aria-pressed="true">全部<span class="filter-count" data-filter-count="all">0</span></button>
+              <button type="button" class="filter-tab" data-task-filter="active" aria-pressed="false">进行中<span class="filter-count" data-filter-count="active">0</span></button>
+              <button type="button" class="filter-tab" data-task-filter="success" aria-pressed="false">已完成<span class="filter-count" data-filter-count="success">0</span></button>
+              <button type="button" class="filter-tab" data-task-filter="failed" aria-pressed="false">失败<span class="filter-count" data-filter-count="failed">0</span></button>
+            </div>
+            <button type="button" class="icon-btn" id="refresh-tasks" title="刷新" aria-label="刷新任务列表">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/>
+                <path d="M21 3v5h-5"/>
+                <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/>
+                <path d="M8 16H3v5"/>
+              </svg>
+            </button>
+            <button type="button" class="btn ghost compact clear-tasks-btn" id="clear-tasks" title="一键清理任务列表" aria-label="一键清理任务列表" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 6h18"/>
+                <path d="M8 6V4h8v2"/>
+                <path d="m19 6-1 14H6L5 6"/>
+                <path d="M10 11v6"/>
+                <path d="M14 11v6"/>
+              </svg>
+              <span>一键清理</span>
+            </button>
+          </div>
+        </div>
+        <div class="queue-body">
+          <ul class="task-list" id="task-list" aria-label="任务队列">
+            <li class="task-empty">
+              <span class="empty-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+              </span>
+              <p>还没有任务。在上方输入链接或选择文件，按回车即可开始。</p>
+            </li>
+          </ul>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <dialog class="drawer" id="settings-drawer" aria-labelledby="settings-title">
+    <div class="drawer-shell">
+      <header class="drawer-head">
+        <h2 id="settings-title">设置</h2>
+        <button type="button" class="icon-btn" id="close-settings" title="关闭" aria-label="关闭设置">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M18 6 6 18"/>
+            <path d="m6 6 12 12"/>
+          </svg>
+        </button>
+      </header>
+      <form class="drawer-form is-loading" id="form-settings" novalidate>
+        <div class="drawer-body">
+          <div class="settings-loading" data-settings-loading role="status" aria-live="polite">
+            <span class="spinner" aria-hidden="true"></span>
+            <span>正在读取设置…</span>
+          </div>
+          <div class="settings-load-error" data-settings-error role="alert" hidden>
+            <span>设置加载失败，请重试。</span>
+            <button type="button" class="btn secondary compact" data-settings-retry>重新加载</button>
+          </div>
+          <div class="settings-content" data-settings-content inert>
+            <section class="setting-section">
+              <div class="section-head">
+                <h3 class="section-title">运行环境</h3>
+                <div class="section-tools">
+                  <span class="row-feedback" data-feedback="env" role="status" aria-live="polite"></span>
+                  <button type="button" class="btn ghost compact env-refresh" data-check-env title="重新检测本地依赖">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/>
+                      <path d="M21 3v5h-5"/>
+                      <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/>
+                      <path d="M8 16H3v5"/>
+                    </svg>
+                    <span class="spinner" data-env-refresh-spinner aria-hidden="true" hidden></span>
+                    <span class="env-refresh-label">重新检测</span>
+                  </button>
+                </div>
+              </div>
+              <div class="env-list">
+                <div class="env-row" data-env-row="ffmpeg">
+                  <span class="env-dot pending" data-env-dot="ffmpeg" aria-hidden="true"></span>
+                  <div class="env-info">
+                    <div class="env-main">
+                      <span class="env-name">FFmpeg</span>
+                      <code class="env-value" data-env="ffmpeg">检测中…</code>
+                    </div>
+                    <span class="env-detail" data-env-detail="ffmpeg">正在检测本地依赖</span>
+                  </div>
+                  <div class="env-side">
+                    <span class="env-feedback" data-env-feedback="ffmpeg" role="status" aria-live="polite"></span>
+                    <button type="button" class="btn compact env-update" data-update-env="ffmpeg" title="更新 FFmpeg" aria-label="更新 FFmpeg" disabled>
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 3v12"/>
+                        <path d="m7 10 5 5 5-5"/>
+                        <path d="M5 21h14"/>
+                      </svg>
+                      <span class="spinner" data-env-update-spinner aria-hidden="true" hidden></span>
+                      <span class="env-update-label">更新</span>
+                    </button>
+                  </div>
+                </div>
+                <div class="env-row" data-env-row="yt_dlp">
+                  <span class="env-dot pending" data-env-dot="yt_dlp" aria-hidden="true"></span>
+                  <div class="env-info">
+                    <div class="env-main">
+                      <span class="env-name">yt-dlp</span>
+                      <code class="env-value" data-env="yt_dlp">检测中…</code>
+                    </div>
+                    <span class="env-detail" data-env-detail="yt_dlp">正在检测本地依赖</span>
+                  </div>
+                  <div class="env-side">
+                    <span class="env-feedback" data-env-feedback="yt_dlp" role="status" aria-live="polite"></span>
+                    <button type="button" class="btn compact env-update" data-update-env="yt_dlp" title="更新 yt-dlp" aria-label="更新 yt-dlp" disabled>
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 3v12"/>
+                        <path d="m7 10 5 5 5-5"/>
+                        <path d="M5 21h14"/>
+                      </svg>
+                      <span class="spinner" data-env-update-spinner aria-hidden="true" hidden></span>
+                      <span class="env-update-label">更新</span>
+                    </button>
+                  </div>
+                </div>
+                <div class="env-row" data-env-row="deno">
+                  <span class="env-dot pending" data-env-dot="deno" aria-hidden="true"></span>
+                  <div class="env-info">
+                    <div class="env-main">
+                      <span class="env-name">deno</span>
+                      <code class="env-value" data-env="deno">检测中…</code>
+                    </div>
+                    <span class="env-detail" data-env-detail="deno">正在检测本地依赖</span>
+                  </div>
+                  <div class="env-side">
+                    <span class="env-feedback" data-env-feedback="deno" role="status" aria-live="polite"></span>
+                    <button type="button" class="btn compact env-update" data-update-env="deno" title="更新 deno" aria-label="更新 deno" disabled>
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 3v12"/>
+                        <path d="m7 10 5 5 5-5"/>
+                        <path d="M5 21h14"/>
+                      </svg>
+                      <span class="spinner" data-env-update-spinner aria-hidden="true" hidden></span>
+                      <span class="env-update-label">更新</span>
+                    </button>
+                  </div>
+                </div>
+                <div class="env-row" data-env-row="uv">
+                  <span class="env-dot pending" data-env-dot="uv" aria-hidden="true"></span>
+                  <div class="env-info">
+                    <div class="env-main">
+                      <span class="env-name">uv</span>
+                      <code class="env-value" data-env="uv">检测中…</code>
+                    </div>
+                    <span class="env-detail" data-env-detail="uv">正在检测本地依赖</span>
+                  </div>
+                  <div class="env-side">
+                    <span class="env-feedback" data-env-feedback="uv" role="status" aria-live="polite"></span>
+                  </div>
+                </div>
+              </div>
+              <p class="hint" data-env-note>程序不会自动安装依赖。未安装时显示「未安装」，请先自行安装并加入系统 PATH；FFmpeg 也可在高级设置中指定可执行文件。uv 用于更新 yt-dlp。</p>
+            </section>
+
+            <section class="setting-section">
+              <h3 class="section-title">保存目录</h3>
+              <div class="field" data-setting-row="download_path">
+                <div class="field-head">
+                  <label for="setting-download-path">视频下载</label>
+                  <span class="row-feedback" data-feedback="download_path" role="status" aria-live="polite"></span>
+                </div>
+                <div class="input-row">
+                  <input type="text" id="setting-download-path" class="path-input" data-setting="download_path" data-setting-kind="path" readonly tabindex="-1" placeholder="未设置" spellcheck="false" autocomplete="off">
+                  <button type="button" class="btn secondary compact" data-pick-dir="download_path" aria-label="更改视频下载目录">更改</button>
+                  <button type="button" class="icon-btn" data-open-folder="download_path" title="在系统文件管理器中打开" aria-label="在系统文件管理器中打开视频下载目录">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v1"/><path d="M3 9h18l-2 9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                  </button>
+                </div>
+                <p class="field-error" data-error-for="download_path" role="alert" hidden></p>
+              </div>
+              <div class="field" data-setting-row="zap_path">
+                <div class="field-head">
+                  <label for="setting-zap-path">视频压缩</label>
+                  <span class="row-feedback" data-feedback="zap_path" role="status" aria-live="polite"></span>
+                </div>
+                <div class="input-row">
+                  <input type="text" id="setting-zap-path" class="path-input" data-setting="zap_path" data-setting-kind="path" readonly tabindex="-1" placeholder="未设置" spellcheck="false" autocomplete="off">
+                  <button type="button" class="btn secondary compact" data-pick-dir="zap_path" aria-label="更改视频压缩目录">更改</button>
+                  <button type="button" class="icon-btn" data-open-folder="zap_path" title="在系统文件管理器中打开" aria-label="在系统文件管理器中打开视频压缩目录">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v1"/><path d="M3 9h18l-2 9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                  </button>
+                </div>
+                <p class="field-error" data-error-for="zap_path" role="alert" hidden></p>
+              </div>
+              <div class="field" data-setting-row="extract_video_path">
+                <div class="field-head">
+                  <label for="setting-extract-video-path">分离视频</label>
+                  <span class="row-feedback" data-feedback="extract_video_path" role="status" aria-live="polite"></span>
+                </div>
+                <div class="input-row">
+                  <input type="text" id="setting-extract-video-path" class="path-input" data-setting="extract_video_path" data-setting-kind="path" readonly tabindex="-1" placeholder="未设置" spellcheck="false" autocomplete="off">
+                  <button type="button" class="btn secondary compact" data-pick-dir="extract_video_path" aria-label="更改分离视频目录">更改</button>
+                  <button type="button" class="icon-btn" data-open-folder="extract_video_path" title="在系统文件管理器中打开" aria-label="在系统文件管理器中打开分离视频目录">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v1"/><path d="M3 9h18l-2 9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                  </button>
+                </div>
+                <p class="field-error" data-error-for="extract_video_path" role="alert" hidden></p>
+              </div>
+              <div class="field" data-setting-row="extract_audio_path">
+                <div class="field-head">
+                  <label for="setting-extract-audio-path">分离音频</label>
+                  <span class="row-feedback" data-feedback="extract_audio_path" role="status" aria-live="polite"></span>
+                </div>
+                <div class="input-row">
+                  <input type="text" id="setting-extract-audio-path" class="path-input" data-setting="extract_audio_path" data-setting-kind="path" readonly tabindex="-1" placeholder="未设置" spellcheck="false" autocomplete="off">
+                  <button type="button" class="btn secondary compact" data-pick-dir="extract_audio_path" aria-label="更改分离音频目录">更改</button>
+                  <button type="button" class="icon-btn" data-open-folder="extract_audio_path" title="在系统文件管理器中打开" aria-label="在系统文件管理器中打开分离音频目录">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v1"/><path d="M3 9h18l-2 9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                  </button>
+                </div>
+                <p class="field-error" data-error-for="extract_audio_path" role="alert" hidden></p>
+              </div>
+            </section>
+
+            <section class="setting-section">
+              <h3 class="section-title">默认选项</h3>
+              <div class="field" data-setting-row="download_resolution">
+                <div class="field-head">
+                  <label for="setting-download-resolution">视频下载清晰度</label>
+                  <span class="row-feedback" data-feedback="download_resolution" role="status" aria-live="polite"></span>
+                </div>
+                <select id="setting-download-resolution" class="text-input select-input" data-setting="download_resolution" data-setting-kind="select">
+                  <option value="360p">360p</option>
+                  <option value="720p">720p</option>
+                  <option value="1080p">1080p</option>
+                  <option value="1440p">1440p</option>
+                  <option value="2160p">2160p</option>
+                </select>
+                <p class="hint">下载时默认使用的清晰度上限，默认 1080p。</p>
+              </div>
+              <div class="field" data-setting-row="download_browser">
+                <div class="field-head">
+                  <label for="setting-download-browser">视频下载浏览器</label>
+                  <span class="row-feedback" data-feedback="download_browser" role="status" aria-live="polite"></span>
+                </div>
+                <select id="setting-download-browser" class="text-input select-input" data-setting="download_browser" data-setting-kind="select">
+                  <option value="chrome">Chrome</option>
+                  <option value="safari">Safari</option>
+                  <option value="firefox">Firefox</option>
+                  <option value="edge">Edge</option>
+                  <option value="brave">Brave</option>
+                  <option value="chromium">Chromium</option>
+                  <option value="opera">Opera</option>
+                  <option value="vivaldi">Vivaldi</option>
+                </select>
+                <p class="hint">读取哪个浏览器的登录状态（Cookies），默认 Chrome。</p>
+              </div>
+              <div class="field" data-setting-row="zap_crf">
+                <div class="field-head">
+                  <label for="setting-zap-crf">视频压缩质量</label>
+                  <span class="row-feedback" data-feedback="zap_crf" role="status" aria-live="polite"></span>
+                </div>
+                <select id="setting-zap-crf" class="text-input select-input" data-setting="zap_crf" data-setting-kind="select">
+                  <option value="18">18 高画质</option>
+                  <option value="23">23 均衡</option>
+                  <option value="28">28 小体积</option>
+                </select>
+                <p class="hint">CRF 数值越小画质越好、文件越大，默认 28。</p>
+              </div>
+              <div class="field" data-setting-row="zap_preset">
+                <div class="field-head">
+                  <label for="setting-zap-preset">视频压缩速度</label>
+                  <span class="row-feedback" data-feedback="zap_preset" role="status" aria-live="polite"></span>
+                </div>
+                <select id="setting-zap-preset" class="text-input select-input" data-setting="zap_preset" data-setting-kind="select">
+                  <option value="ultrafast">ultrafast</option>
+                  <option value="superfast">superfast</option>
+                  <option value="veryfast">veryfast</option>
+                  <option value="faster">faster</option>
+                  <option value="fast">fast</option>
+                  <option value="medium">medium</option>
+                  <option value="slow">slow</option>
+                  <option value="slower">slower</option>
+                  <option value="veryslow">veryslow</option>
+                </select>
+                <p class="hint">x264 预设，越慢压缩率越高，默认 medium。</p>
+              </div>
+            </section>
+
+            <section class="setting-section">
+              <h3 class="section-title">任务</h3>
+              <div class="field" data-setting-row="timeout">
+                <div class="field-head">
+                  <label for="setting-timeout">任务超时</label>
+                  <span class="row-feedback" data-feedback="timeout" role="status" aria-live="polite"></span>
+                </div>
+                <div class="field-inline">
+                  <input type="number" id="setting-timeout" class="text-input timeout-input" data-setting="timeout" data-setting-kind="number" min="5" step="1" inputmode="numeric">
+                  <span class="unit">秒</span>
+                </div>
+                <p class="hint">最小 5 秒，默认 600 秒；运行超过该时间会被标记为失败。</p>
+                <p class="field-error" data-error-for="timeout" role="alert" hidden></p>
+              </div>
+              <div class="field" data-setting-row="auto_open_output">
+                <div class="toggle-row">
+                  <div class="toggle-text">
+                    <span class="toggle-title">完成后自动打开输出目录</span>
+                    <span class="hint">任务成功结束后在系统文件管理器中打开对应目录</span>
+                  </div>
+                  <span class="row-feedback" data-feedback="auto_open_output" role="status" aria-live="polite"></span>
+                  <label class="switch">
+                    <input type="checkbox" id="setting-auto-open-output" data-setting="auto_open_output" data-setting-kind="toggle" aria-label="完成后自动打开输出目录">
+                    <span class="switch-track" aria-hidden="true"></span>
+                  </label>
+                </div>
+              </div>
+            </section>
+
+            <details class="advanced">
+              <summary>高级设置</summary>
+              <div class="advanced-body">
+                <div class="field" data-setting-row="ffmpeg_path">
+                  <div class="field-head">
+                    <label for="setting-ffmpeg-path">FFmpeg 路径</label>
+                    <span class="row-feedback" data-feedback="ffmpeg_path" role="status" aria-live="polite"></span>
+                  </div>
+                  <div class="input-row">
+                    <input type="text" id="setting-ffmpeg-path" class="path-input" data-setting="ffmpeg_path" data-setting-kind="path" readonly tabindex="-1" placeholder="未设置" spellcheck="false" autocomplete="off">
+                    <button type="button" class="btn secondary compact" data-pick-file="ffmpeg_path" data-kind="executable" aria-label="更改 FFmpeg 路径">更改</button>
+                    <button type="button" class="icon-btn" data-open-folder="ffmpeg_path" title="在系统文件管理器中打开" aria-label="在系统文件管理器中打开 FFmpeg 所在目录">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v1"/><path d="M3 9h18l-2 9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                    </button>
+                  </div>
+                  <p class="field-error" data-error-for="ffmpeg_path" role="alert" hidden></p>
+                </div>
+                <div class="field" data-setting-row="cookies_path">
+                  <div class="field-head">
+                    <label for="setting-cookies-path">Cookies 文件</label>
+                    <span class="row-feedback" data-feedback="cookies_path" role="status" aria-live="polite"></span>
+                  </div>
+                  <div class="input-row">
+                    <input type="text" id="setting-cookies-path" class="path-input" data-setting="cookies_path" data-setting-kind="path" readonly tabindex="-1" placeholder="未设置" spellcheck="false" autocomplete="off">
+                    <button type="button" class="btn secondary compact" data-pick-file="cookies_path" data-kind="cookies" aria-label="更改 Cookies 文件">更改</button>
+                    <button type="button" class="icon-btn" data-open-folder="cookies_path" title="在系统文件管理器中打开" aria-label="在系统文件管理器中打开 Cookies 所在目录">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v1"/><path d="M3 9h18l-2 9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                    </button>
+                  </div>
+                  <p class="field-error" data-error-for="cookies_path" role="alert" hidden></p>
+                </div>
+                <div class="field" data-setting-row="proxy_url">
+                  <div class="field-head">
+                    <label for="setting-proxy-url">代理地址</label>
+                    <span class="row-feedback" data-feedback="proxy_url" role="status" aria-live="polite"></span>
+                  </div>
+                  <input type="text" id="setting-proxy-url" class="text-input" data-setting="proxy_url" data-setting-kind="text" placeholder="http://127.0.0.1:7890" spellcheck="false" autocomplete="off">
+                </div>
+                <div class="field-grid">
+                  <div class="field" data-setting-row="username">
+                    <div class="field-head">
+                      <label for="setting-username">用户名</label>
+                      <span class="row-feedback" data-feedback="username" role="status" aria-live="polite"></span>
+                    </div>
+                    <input type="text" id="setting-username" class="text-input" data-setting="username" data-setting-kind="text" autocomplete="off">
+                  </div>
+                  <div class="field" data-setting-row="password">
+                    <div class="field-head">
+                      <label for="setting-password">密码</label>
+                      <span class="row-feedback" data-feedback="password" role="status" aria-live="polite"></span>
+                    </div>
+                    <input type="password" id="setting-password" class="text-input" data-setting="password" data-setting-kind="text" autocomplete="off">
+                  </div>
+                </div>
+                <p class="hint">账号与代理为预留字段，当前版本暂未使用。</p>
+              </div>
+            </details>
+
+            <p class="settings-meta">上次更新 <span class="mono" data-setting-info="updated_at">—</span></p>
+
+            <div class="settings-restore">
+              <button type="button" class="btn ghost reset-btn" id="reset-settings">恢复默认设置</button>
+              <span class="row-feedback" data-feedback="reset" role="status" aria-live="polite"></span>
+            </div>
+          </div>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <div class="toast-region" id="toast-region" role="status" aria-live="polite"></div>
+
+  <script>
+    const TOOLS = {
+      download: { busyText: "下载中…", emptyMsg: "请输入视频链接，或先添加到清单" },
+      zap: { busyText: "压缩中…", emptyMsg: "请输入视频路径，或先选择文件" },
+      extract_video: { busyText: "分离中…", emptyMsg: "请输入视频路径，或先选择文件" },
+      extract_audio: { busyText: "分离中…", emptyMsg: "请输入视频路径，或先选择文件" },
+    };
+
+    const DIR_FIELDS = {
+      download: "download_path",
+      zap: "zap_path",
+      extract_video: "extract_video_path",
+      extract_audio: "extract_audio_path",
+    };
+
+    const REQUIRED_DIR_FIELDS = Object.values(DIR_FIELDS);
+
+    const TASK_TYPE = {
+      1: { label: "视频下载", icon: "download" },
+      2: { label: "视频压缩", icon: "zap" },
+      3: { label: "分离视频", icon: "extract_video" },
+      4: { label: "分离音频", icon: "extract_audio" },
+    };
+
+    const TASK_STATUS = {
+      pending: { label: "等待中", cls: "pending" },
+      running: { label: "运行中", cls: "running" },
+      success: { label: "已完成", cls: "success" },
+      failed: { label: "失败", cls: "failed" },
+    };
+
+    const FILTERS = {
+      all: () => true,
+      active: (task) => task.task_status === "pending" || task.task_status === "running",
+      success: (task) => task.task_status === "success",
+      failed: (task) => task.task_status === "failed",
+    };
+
+    const ICONS = {
+      download:
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>',
+      zap: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/></svg>',
+      extract_video:
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3v10l-6-3z"/></svg>',
+      extract_audio:
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>',
+      folder:
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+      close:
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>',
+      retry:
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/><path d="M3 3v5h5"/></svg>',
+      trash:
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>',
+      chevron:
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
+      empty:
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>',
+      check:
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>',
+      alert:
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6"/><path d="M12 16h.01"/></svg>',
+    };
+
+    let api = null;
+    let items = { download: [], zap: [], extract_video: [], extract_audio: [] };
+    let tasksCache = [];
+    let tasksSignature = "";
+    let tasksBusy = false;
+    let clearTasksBusy = false;
+    let taskFilter = "all";
+    const expandedErrors = new Set();
+    const retryingIds = new Set();
+    let resetArmed = false;
+    let resetTimer = null;
+
+    // 每次任务的选项：当前选中的值 + 设置里的默认值（打开设置抽屉后同步）
+    const panelOptions = {
+      download: { resolution: "1080p", browser: "chrome" },
+      zap: { crf: 28, preset: "medium" },
+    };
+    const defaultOptions = {
+      download: { resolution: "1080p", browser: "chrome" },
+      zap: { crf: 28, preset: "medium" },
+    };
+
+    function panelOf(tool) {
+      if (tool === "settings") return document.getElementById("settings-drawer");
+      return document.querySelector(`[data-panel="${tool}"]`);
+    }
+
+    function isPanelBusy(panel) {
+      const button = panel.querySelector('button[type="submit"]');
+      return Boolean(button && button.disabled);
+    }
+
+    function renderPanelOption(tool) {
+      const panel = panelOf(tool);
+      if (!panel || !panelOptions[tool]) return;
+      const values = panelOptions[tool];
+      panel.querySelectorAll("[data-option]").forEach((btn) => {
+        const opt = btn.dataset.option;
+        btn.setAttribute("aria-pressed", String(btn.dataset.value) === String(values[opt]));
+      });
+      const select = panel.querySelector("select[data-panel-select]");
+      if (select) select.value = String(values[select.dataset.panelSelect]);
+    }
+
+    function syncPanelOptionsFromDefaults() {
+      panelOptions.download.resolution = defaultOptions.download.resolution;
+      panelOptions.download.browser = defaultOptions.download.browser;
+      panelOptions.zap.crf = defaultOptions.zap.crf;
+      panelOptions.zap.preset = defaultOptions.zap.preset;
+      renderPanelOption("download");
+      renderPanelOption("zap");
+    }
+
+    function bindPanelOptions(tool, panel) {
+      panel.querySelectorAll("[data-option]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (isPanelBusy(panel)) return;
+          const opt = btn.dataset.option;
+          let value = btn.dataset.value;
+          if (opt === "crf") value = Number(value);
+          panelOptions[tool][opt] = value;
+          renderPanelOption(tool);
+        });
+      });
+      const select = panel.querySelector("select[data-panel-select]");
+      if (select) {
+        select.addEventListener("change", () => {
+          if (isPanelBusy(panel)) return;
+          const opt = select.dataset.panelSelect;
+          let value = select.value;
+          if (opt === "crf") value = Number(value);
+          panelOptions[tool][opt] = value;
+          renderPanelOption(tool);
+        });
+      }
+    }
+
+    function showTool(tool) {
+      if (!TOOLS[tool]) return;
+      document.querySelectorAll(".tool-tab").forEach((btn) => {
+        if (btn.dataset.tool === tool) {
+          btn.setAttribute("aria-current", "page");
+        } else {
+          btn.removeAttribute("aria-current");
+        }
+      });
+      document.querySelectorAll(".panel[data-panel]").forEach((panel) => {
+        panel.hidden = panel.dataset.panel !== tool;
+      });
+    }
+
+    function showToast(message) {
+      const region = document.getElementById("toast-region");
+      if (!region) return;
+      const toast = document.createElement("div");
+      toast.className = "toast";
+      toast.textContent = message;
+      region.appendChild(toast);
+      setTimeout(() => toast.remove(), 2800);
+    }
+
+    function showFieldError(tool, message) {
+      const panel = panelOf(tool);
+      if (!panel) return;
+      const field = panel.querySelector(".item-input, textarea");
+      const error = panel.querySelector(".field-error");
+      if (error) {
+        error.textContent = message;
+        error.hidden = false;
+      }
+      if (field) field.setAttribute("aria-invalid", "true");
+    }
+
+    function clearFieldError(tool) {
+      const panel = panelOf(tool);
+      if (!panel) return;
+      const field = panel.querySelector(".item-input, textarea");
+      const error = panel.querySelector(".field-error");
+      if (error) {
+        error.textContent = "";
+        error.hidden = true;
+      }
+      if (field) field.removeAttribute("aria-invalid");
+    }
+
+    function showResult(tool, ok, message) {
+      const panel = panelOf(tool);
+      if (!panel) return;
+      const result = panel.querySelector(".result");
+      if (!result) return;
+      result.textContent = message || "";
+      result.classList.toggle("ok", ok === true);
+      result.classList.toggle("err", ok === false);
+    }
+
+    function clearResult(tool) {
+      showResult(tool, null, "");
+    }
+
+    function setBusy(button, busy, busyText) {
+      if (busy) {
+        button.dataset.idleLabel = button.textContent;
+        button.disabled = true;
+        const spinner = document.createElement("span");
+        spinner.className = "spinner";
+        spinner.setAttribute("aria-hidden", "true");
+        button.replaceChildren(spinner, document.createTextNode(busyText));
+      } else {
+        button.disabled = false;
+        button.textContent = button.dataset.idleLabel || button.textContent;
+      }
+    }
+
+    // 清洗可能夹带的终端控制字符（历史数据里的 ANSI 颜色码等），避免界面显示乱码
+    function cleanErrorText(text) {
+      if (text === null || text === undefined) return "";
+      return String(text)
+        .replace(/\x1b\[[0-9;?]*[a-zA-Z]|\x1b\][^\x07]*(?:\x07|\x1b\\)|\x1b[()][0-9A-Za-z]|\x1b[=>]/g, "")
+        .replace(/\r\n?/g, "\n")
+        .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, "")
+        .trim();
+    }
+
+    function basename(path) {
+      const parts = String(path).split(/[\\/]/);
+      return parts[parts.length - 1] || path;
+    }
+
+    function formatTimeShort(ts) {
+      if (!ts) return "";
+      const date = new Date(ts * 1000);
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, "0");
+      const hm = `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+      const sameDay =
+        date.getFullYear() === now.getFullYear() &&
+        date.getMonth() === now.getMonth() &&
+        date.getDate() === now.getDate();
+      if (sameDay) return `今天 ${hm}`;
+      const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+      const isYesterday =
+        date.getFullYear() === yesterday.getFullYear() &&
+        date.getMonth() === yesterday.getMonth() &&
+        date.getDate() === yesterday.getDate();
+      if (isYesterday) return `昨天 ${hm}`;
+      if (date.getFullYear() === now.getFullYear()) {
+        return `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${hm}`;
+      }
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${hm}`;
+    }
+
+    function formatTimeFull(ts) {
+      if (!ts) return "—";
+      const date = new Date(ts * 1000);
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+    }
+
+    function formatDuration(seconds) {
+      const total = Math.max(0, Math.floor(seconds));
+      const h = Math.floor(total / 3600);
+      const m = Math.floor((total % 3600) / 60);
+      const s = total % 60;
+      const pad = (n) => String(n).padStart(2, "0");
+      return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+    }
+
+    /* ---------- 待处理清单（多链接 / 多文件） ---------- */
+
+    function itemInput(tool) {
+      const panel = panelOf(tool);
+      return panel ? panel.querySelector(".item-input") : null;
+    }
+
+    function renderItems(tool) {
+      const panel = panelOf(tool);
+      if (!panel) return;
+      const values = items[tool] || [];
+      const box = panel.querySelector("[data-item-box]");
+      const list = panel.querySelector("[data-item-list]");
+      const count = panel.querySelector("[data-item-count]");
+      if (!box || !list) return;
+
+      box.hidden = values.length === 0;
+      if (count) count.textContent = `已添加 ${values.length} 项`;
+
+      const nodes = values.map((value, index) => {
+        const li = document.createElement("li");
+        li.className = "item";
+
+        const text = document.createElement("div");
+        text.className = "item-text";
+        const primary = document.createElement("span");
+        primary.className = "item-primary";
+        const secondary = document.createElement("span");
+        secondary.className = "item-secondary";
+        if (tool === "download") {
+          primary.textContent = value;
+          primary.title = value;
+        } else {
+          primary.textContent = basename(value);
+          primary.title = value;
+          secondary.textContent = value;
+          secondary.title = value;
+        }
+        text.appendChild(primary);
+        if (tool !== "download") text.appendChild(secondary);
+        li.appendChild(text);
+
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "icon-btn";
+        remove.dataset.removeIndex = String(index);
+        remove.title = "移除";
+        remove.setAttribute("aria-label", `移除 ${primary.textContent}`);
+        remove.innerHTML = ICONS.close;
+        li.appendChild(remove);
+        return li;
+      });
+      list.replaceChildren(...nodes);
+    }
+
+    function addItems(tool, rawValues) {
+      const panel = panelOf(tool);
+      if (!panel || isPanelBusy(panel)) return;
+      const values = items[tool];
+      let added = 0;
+      let duplicate = false;
+      for (const raw of rawValues) {
+        const value = String(raw || "").trim();
+        if (!value) continue;
+        if (values.includes(value)) {
+          duplicate = true;
+          continue;
+        }
+        values.push(value);
+        added += 1;
+      }
+      if (added) {
+        renderItems(tool);
+        clearFieldError(tool);
+      }
+      if (duplicate && !added) showToast("已在列表中");
+    }
+
+    function addFromInput(tool) {
+      const input = itemInput(tool);
+      if (!input) return;
+      const before = items[tool].length;
+      addItems(tool, input.value.split(/\r?\n/));
+      if (items[tool].length !== before) input.value = "";
+    }
+
+    function collectInput(tool) {
+      const input = itemInput(tool);
+      if (!input) return;
+      if (input.value.trim()) {
+        addItems(tool, input.value.split(/\r?\n/));
+        input.value = "";
+      }
+    }
+
+    function bindItemTool(tool, panel) {
+      const input = panel.querySelector(".item-input");
+      const addBtn = panel.querySelector("[data-item-add]");
+      const pickBtn = panel.querySelector("[data-item-pick]");
+      const listEl = panel.querySelector("[data-item-list]");
+      const clearBtn = panel.querySelector("[data-item-clear]");
+      const form = panel.querySelector("form");
+
+      input.addEventListener("input", () => clearFieldError(tool));
+
+      input.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" || event.isComposing || event.keyCode === 229) return;
+        event.preventDefault();
+        handleSubmit(tool);
+      });
+
+      input.addEventListener("paste", (event) => {
+        const text = (event.clipboardData || window.clipboardData).getData("text");
+        if (!text) return;
+        const lines = text
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter(Boolean);
+        if (lines.length > 1) {
+          event.preventDefault();
+          addItems(tool, lines);
+          input.value = "";
+        }
+      });
+
+      if (addBtn) {
+        addBtn.addEventListener("click", () => addFromInput(tool));
+      }
+
+      if (pickBtn) {
+        pickBtn.addEventListener("click", async () => {
+          if (!api || isPanelBusy(panel)) return;
+          pickBtn.disabled = true;
+          try {
+            const picked = await api.choose_files(pickBtn.dataset.itemPick || "video");
+            if (Array.isArray(picked) && picked.length) addItems(tool, picked);
+          } catch (err) {
+            // 取消或对话框失败时不改变列表
+          } finally {
+            pickBtn.disabled = false;
+          }
+        });
+      }
+
+      listEl.addEventListener("click", (event) => {
+        const btn = event.target.closest("[data-remove-index]");
+        if (!btn || isPanelBusy(panel)) return;
+        const index = Number(btn.dataset.removeIndex);
+        if (Number.isInteger(index) && index >= 0 && index < items[tool].length) {
+          items[tool].splice(index, 1);
+          renderItems(tool);
+        }
+      });
+
+      if (clearBtn) {
+        clearBtn.addEventListener("click", () => {
+          if (isPanelBusy(panel)) return;
+          items[tool] = [];
+          renderItems(tool);
+          input.focus();
+        });
+      }
+
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        handleSubmit(tool);
+      });
+    }
+
+    async function handleSubmit(tool) {
+      if (!api || !TOOLS[tool]) return;
+      const panel = panelOf(tool);
+      if (!panel || isPanelBusy(panel)) return;
+      clearFieldError(tool);
+      collectInput(tool);
+
+      const values = [...items[tool]];
+      if (!values.length) {
+        showFieldError(tool, TOOLS[tool].emptyMsg);
+        const input = itemInput(tool);
+        if (input) input.focus();
+        return;
+      }
+
+      const missingDeps = Array.isArray(envMissing[tool]) ? envMissing[tool] : [];
+      if (missingDeps.length) {
+        const tips = missingDeps.map((key) => envHints[key] || `未安装 ${key}`);
+        showResult(tool, false, tips.join("；"));
+        return;
+      }
+
+      const submitButton = panel.querySelector('button[type="submit"]');
+      const input = itemInput(tool);
+      const secondaryControls = panel.querySelectorAll("[data-item-add], [data-item-pick], [data-item-clear]");
+      clearResult(tool);
+      setBusy(submitButton, true, TOOLS[tool].busyText);
+      if (input) input.disabled = true;
+      secondaryControls.forEach((el) => {
+        el.disabled = true;
+      });
+      try {
+        let res;
+        if (tool === "download") {
+          res = await api.download(values, {
+            resolution: panelOptions.download.resolution,
+            browser: panelOptions.download.browser,
+          });
+        } else if (tool === "zap") {
+          res = await api.zap(values, {
+            crf: panelOptions.zap.crf,
+            preset: panelOptions.zap.preset,
+          });
+        } else {
+          res = await api[tool](values);
+        }
+        if (res && Array.isArray(res.results)) {
+          const failedValues = new Set();
+          for (const item of res.results) {
+            if (item && !item.ok) {
+              const key = item.value !== undefined ? item.value : item.path;
+              if (key !== undefined) failedValues.add(key);
+            }
+          }
+          items[tool] = items[tool].filter((value) => failedValues.has(value));
+          renderItems(tool);
+        } else if (res && res.ok) {
+          items[tool] = [];
+          renderItems(tool);
+        }
+        if (res && res.ok) {
+          showResult(tool, true, res.message || "处理完成");
+        } else {
+          showResult(tool, false, (res && res.message) || "处理失败");
+        }
+      } catch (err) {
+        showResult(tool, false, `操作失败：${err && err.message ? err.message : err}`);
+      } finally {
+        if (input) input.disabled = false;
+        secondaryControls.forEach((el) => {
+          el.disabled = false;
+        });
+        setBusy(submitButton, false);
+        loadTasks(true);
+      }
+    }
+
+    /* ---------- 任务队列 ---------- */
+
+    async function revealPath(path) {
+      if (!api || !path) return;
+      try {
+        const res = await api.reveal_path(path);
+        if (res && res.ok === false) {
+          showToast(res.message || "无法打开文件夹");
+        }
+      } catch (err) {
+        showToast(`无法打开文件夹：${err && err.message ? err.message : err}`);
+      }
+    }
+
+    function updateElapsed(tasks) {
+      const now = Math.floor(Date.now() / 1000);
+      for (const task of tasks) {
+        if (task.task_status !== "running" || !task.start_time) continue;
+        document.querySelectorAll(`[data-elapsed-id="${task.id}"]`).forEach((el) => {
+          el.textContent = `已运行 ${formatDuration(now - task.start_time)}`;
+        });
+      }
+    }
+
+    function buildTaskNode(task) {
+      const li = document.createElement("li");
+      li.className = "task-item";
+      li.dataset.taskId = String(task.id);
+      li.dataset.status = task.task_status;
+
+      const type = TASK_TYPE[task.task_type] || { label: `类型 ${task.task_type}`, icon: "download" };
+      const typeEl = document.createElement("span");
+      typeEl.className = "task-type";
+      typeEl.title = type.label;
+      typeEl.setAttribute("aria-hidden", "true");
+      typeEl.innerHTML = ICONS[type.icon] || ICONS.download;
+      li.appendChild(typeEl);
+
+      const main = document.createElement("div");
+      main.className = "task-main";
+
+      const inputPath =
+        task.download_path ||
+        task.zap_path ||
+        task.extract_video_path ||
+        task.extract_audio_path ||
+        "";
+      const isUrl = task.task_type === 1 || /^https?:\/\//i.test(inputPath);
+
+      const target = document.createElement("button");
+      target.type = "button";
+      target.className = "task-target";
+      if (!inputPath) {
+        target.disabled = true;
+      } else {
+        target.dataset.revealPath = inputPath;
+        target.title = isUrl ? "打开下载目录" : "打开文件所在位置";
+        target.setAttribute("aria-label", `${isUrl ? "打开下载目录" : "打开文件所在位置"}：${inputPath}`);
+      }
+
+      const name = document.createElement("span");
+      name.className = "task-name" + (isUrl || !inputPath ? " solo" : "");
+      name.textContent = inputPath ? (isUrl ? inputPath : basename(inputPath)) : "—";
+      target.appendChild(name);
+
+      if (!isUrl && inputPath) {
+        const pathEl = document.createElement("span");
+        pathEl.className = "task-path";
+        pathEl.textContent = inputPath;
+        target.appendChild(pathEl);
+      }
+
+      const folder = document.createElement("span");
+      folder.className = "task-folder";
+      folder.setAttribute("aria-hidden", "true");
+      folder.innerHTML = ICONS.folder;
+      target.appendChild(folder);
+      main.appendChild(target);
+
+      const meta = document.createElement("div");
+      meta.className = "task-meta-row";
+
+      const typeLabel = document.createElement("span");
+      typeLabel.className = "task-type-label";
+      typeLabel.textContent = type.label;
+      meta.appendChild(typeLabel);
+
+      const timeEl = document.createElement("span");
+      timeEl.className = "task-time";
+      timeEl.textContent = task.start_time ? formatTimeShort(task.start_time) : "尚未开始";
+      meta.appendChild(timeEl);
+
+      if (task.task_status === "running" && task.start_time) {
+        const now = Math.floor(Date.now() / 1000);
+        const elapsed = document.createElement("span");
+        elapsed.className = "task-elapsed";
+        elapsed.dataset.elapsedId = String(task.id);
+        elapsed.textContent = `已运行 ${formatDuration(now - task.start_time)}`;
+        meta.appendChild(elapsed);
+      }
+
+      const expanded = expandedErrors.has(Number(task.id));
+      if (task.error_msg) {
+        const toggle = document.createElement("button");
+        toggle.type = "button";
+        toggle.className = "error-toggle";
+        toggle.dataset.errorToggle = String(task.id);
+        toggle.setAttribute("aria-expanded", expanded ? "true" : "false");
+        toggle.innerHTML = ICONS.chevron;
+        const label = document.createElement("span");
+        label.className = "error-toggle-label";
+        label.textContent = expanded ? "收起错误" : "查看错误";
+        toggle.appendChild(label);
+        meta.appendChild(toggle);
+      }
+      main.appendChild(meta);
+
+      if (task.error_msg) {
+        const errorBox = document.createElement("pre");
+        errorBox.className = "task-error";
+        errorBox.textContent = cleanErrorText(task.error_msg);
+        errorBox.hidden = !expanded;
+        main.appendChild(errorBox);
+      }
+      li.appendChild(main);
+
+      const side = document.createElement("div");
+      side.className = "task-side";
+
+      const status = TASK_STATUS[task.task_status] || { label: task.task_status, cls: "pending" };
+      const badge = document.createElement("span");
+      badge.className = `status-badge ${status.cls}`;
+      const dot = document.createElement("span");
+      dot.className = "status-dot";
+      dot.setAttribute("aria-hidden", "true");
+      badge.appendChild(dot);
+      badge.appendChild(document.createTextNode(status.label));
+      side.appendChild(badge);
+
+      const actions = document.createElement("div");
+      actions.className = "task-actions";
+
+      if (task.task_status === "failed" || task.task_status === "success") {
+        const retry = document.createElement("button");
+        retry.type = "button";
+        retry.className = "icon-btn";
+        retry.dataset.taskAction = "retry";
+        retry.dataset.taskId = String(task.id);
+        retry.title = "重试";
+        retry.setAttribute("aria-label", "重试任务");
+        retry.disabled = retryingIds.has(Number(task.id));
+        retry.innerHTML = ICONS.retry;
+        actions.appendChild(retry);
+      }
+      if (task.task_status === "success") {
+        const output = document.createElement("button");
+        output.type = "button";
+        output.className = "icon-btn";
+        output.dataset.taskAction = "output";
+        output.dataset.taskId = String(task.id);
+        output.title = "打开输出目录";
+        output.setAttribute("aria-label", "打开输出目录");
+        output.innerHTML = ICONS.folder;
+        actions.appendChild(output);
+      }
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "icon-btn danger";
+      remove.dataset.taskAction = "delete";
+      remove.dataset.taskId = String(task.id);
+      remove.title = "删除任务";
+      remove.setAttribute("aria-label", "删除任务");
+      remove.innerHTML = ICONS.trash;
+      actions.appendChild(remove);
+
+      side.appendChild(actions);
+      li.appendChild(side);
+      return li;
+    }
+
+    function renderTasks() {
+      const listEl = document.getElementById("task-list");
+      if (!listEl) return;
+
+      const clearBtn = document.getElementById("clear-tasks");
+      if (clearBtn) clearBtn.disabled = clearTasksBusy || tasksCache.length === 0;
+
+      const counts = { all: tasksCache.length, active: 0, success: 0, failed: 0 };
+      for (const task of tasksCache) {
+        if (task.task_status === "pending" || task.task_status === "running") counts.active += 1;
+        else if (task.task_status === "success") counts.success += 1;
+        else if (task.task_status === "failed") counts.failed += 1;
+      }
+      document.querySelectorAll("[data-filter-count]").forEach((el) => {
+        const key = el.dataset.filterCount;
+        el.textContent = String(counts[key] !== undefined ? counts[key] : 0);
+      });
+
+      const predicate = FILTERS[taskFilter] || FILTERS.all;
+      const filtered = tasksCache.filter(predicate);
+
+      if (!filtered.length) {
+        const li = document.createElement("li");
+        li.className = "task-empty";
+        const icon = document.createElement("span");
+        icon.className = "empty-icon";
+        icon.setAttribute("aria-hidden", "true");
+        icon.innerHTML = ICONS.empty;
+        li.appendChild(icon);
+        const p = document.createElement("p");
+        p.textContent = tasksCache.length
+          ? "当前筛选下没有任务。"
+          : "还没有任务。在上方输入链接或选择文件，按回车即可开始。";
+        li.appendChild(p);
+        listEl.replaceChildren(li);
+        return;
+      }
+
+      listEl.replaceChildren(...filtered.map(buildTaskNode));
+    }
+
+    async function loadTasks(force = false) {
+      if (!api || tasksBusy) return;
+      tasksBusy = true;
+      try {
+        const tasks = await api.get_tasks();
+        const list = Array.isArray(tasks) ? tasks : [];
+        const signature = JSON.stringify(
+          list.map((task) => [
+            task.id,
+            task.task_type,
+            task.task_status,
+            task.error_msg,
+            task.start_time,
+            task.download_path,
+            task.zap_path,
+            task.extract_video_path,
+            task.extract_audio_path,
+          ])
+        );
+        if (!force && signature === tasksSignature) {
+          tasksCache = list;
+          updateElapsed(list);
+          return;
+        }
+        tasksSignature = signature;
+        tasksCache = list;
+        renderTasks();
+      } catch (err) {
+        // 保留上一次的队列内容
+      } finally {
+        tasksBusy = false;
+      }
+    }
+
+    async function handleTaskAction(action, id, button) {
+      if (!api) return;
+      if (action === "delete") {
+        button.disabled = true;
+        try {
+          const res = await api.delete_task(id);
+          if (res && res.ok) {
+            expandedErrors.delete(id);
+            await loadTasks(true);
+          } else {
+            showToast((res && res.message) || "删除失败");
+          }
+        } catch (err) {
+          showToast(`删除失败：${err && err.message ? err.message : err}`);
+        } finally {
+          button.disabled = false;
+        }
+        return;
+      }
+      if (action === "output") {
+        try {
+          const res = await api.open_output_dir(id);
+          if (res && res.ok === false) showToast(res.message || "无法打开输出目录");
+        } catch (err) {
+          showToast(`无法打开输出目录：${err && err.message ? err.message : err}`);
+        }
+        return;
+      }
+      if (action === "retry") {
+        if (retryingIds.has(id)) return;
+        retryingIds.add(id);
+        button.disabled = true;
+        try {
+          const res = await api.retry_task(id);
+          if (res && res.message) showToast(res.message);
+        } catch (err) {
+          showToast(`重试失败：${err && err.message ? err.message : err}`);
+        } finally {
+          retryingIds.delete(id);
+          loadTasks(true);
+        }
+      }
+    }
+
+    /* ---------- 设置 ---------- */
+
+    const MIN_TIMEOUT_SECONDS = 5;
+    const SETTING_DEBOUNCE_MS = 400;
+    const ROW_FEEDBACK_MS = 1500;
+
+    let settingsLoadState = "loading";
+    let settingsLoadSeq = 0;
+    let currentSettings = {};
+    let envState = {
+      ffmpeg: { ok: false, loading: true, path: "", version: "", detail: "" },
+      yt_dlp: { ok: false, loading: true, path: "", version: "", detail: "" },
+      deno: { ok: false, loading: true, path: "", version: "", detail: "" },
+      uv: { ok: false, loading: true, path: "", version: "", detail: "" },
+    };
+    let envCheckBusy = false;
+    const envUpdateBusy = new Set();
+    const envUpdateTimers = new Map();
+    let envMissing = { download: [], zap: [], extract_video: [], extract_audio: [] };
+    let envHints = {};
+    let settingsResetBusy = false;
+    const settingSaveChains = new Map();
+    const settingSaveVersions = new Map();
+    const pendingSettingValues = new Map();
+    const debounceTimers = new Map();
+    const feedbackTimers = new Map();
+
+    function settingsInput(form, key) {
+      return form.querySelector(`[data-setting="${key}"]`);
+    }
+
+    function isTruthySetting(value) {
+      if (value === true || value === 1) return true;
+      if (value === false || value === 0) return false;
+      return ["1", "true", "yes", "on"].includes(String(value).toLowerCase());
+    }
+
+    function clearAllSettingErrors(form) {
+      form.querySelectorAll("[data-setting]").forEach((input) => {
+        input.removeAttribute("aria-invalid");
+      });
+      form.querySelectorAll(".field-error").forEach((error) => {
+        error.textContent = "";
+        error.hidden = true;
+      });
+    }
+
+    function updateDirHints(setting) {
+      const source = setting && typeof setting === "object" ? setting : {};
+      document.querySelectorAll("[data-dir]").forEach((el) => {
+        const field = DIR_FIELDS[el.dataset.dir];
+        el.textContent = (field && source[field]) || "—";
+      });
+    }
+
+    function updateSettingMeta(setting) {
+      const source = setting && typeof setting === "object" ? setting : {};
+      document.querySelectorAll("[data-setting-info]").forEach((el) => {
+        const key = el.dataset.settingInfo;
+        el.textContent = key === "updated_at" ? formatTimeFull(source[key]) : source[key] || "—";
+      });
+    }
+
+    function showRowFeedback(key, ok, text) {
+      const el = document.querySelector(`[data-feedback="${key}"]`);
+      if (!el) return;
+      const existing = feedbackTimers.get(key);
+      if (existing) {
+        clearTimeout(existing.hide);
+        clearTimeout(existing.clear);
+      }
+      el.replaceChildren();
+      el.classList.remove("ok", "err", "show");
+      const icon = document.createElement("span");
+      icon.className = "row-feedback-icon";
+      icon.setAttribute("aria-hidden", "true");
+      icon.innerHTML = ok ? ICONS.check : ICONS.alert;
+      const label = document.createElement("span");
+      label.textContent = text || (ok ? "已保存" : "保存失败");
+      el.append(icon, label);
+      el.classList.add(ok ? "ok" : "err");
+      requestAnimationFrame(() => el.classList.add("show"));
+      const state = { hide: null, clear: null };
+      state.hide = setTimeout(() => {
+        el.classList.remove("show");
+        state.clear = setTimeout(() => {
+          if (feedbackTimers.get(key) === state) {
+            el.replaceChildren();
+            feedbackTimers.delete(key);
+          }
+        }, 200);
+      }, ROW_FEEDBACK_MS);
+      feedbackTimers.set(key, state);
+    }
+
+    function clearAllRowFeedback() {
+      for (const state of feedbackTimers.values()) {
+        clearTimeout(state.hide);
+        clearTimeout(state.clear);
+      }
+      feedbackTimers.clear();
+      document.querySelectorAll(".row-feedback").forEach((el) => {
+        el.classList.remove("ok", "err", "show");
+        el.replaceChildren();
+      });
+    }
+
+    function setSettingsState(state) {
+      settingsLoadState = state;
+      const form = document.getElementById("form-settings");
+      if (!form) return;
+      form.classList.toggle("is-loading", state === "loading");
+      form.classList.toggle("is-error", state === "error");
+      const loading = form.querySelector("[data-settings-loading]");
+      const error = form.querySelector("[data-settings-error]");
+      const content = form.querySelector("[data-settings-content]");
+      if (loading) loading.hidden = state !== "loading";
+      if (error) error.hidden = state !== "error";
+      if (content) {
+        content.inert = state !== "ready";
+        if (state === "ready") content.removeAttribute("inert");
+        else content.setAttribute("inert", "");
+      }
+      form.querySelectorAll("input, button, textarea, select").forEach((el) => {
+        if (el.matches("[data-settings-retry]")) return;
+        el.disabled = state !== "ready";
+      });
+      const envBtn = form.querySelector("[data-check-env]");
+      if (envBtn) envBtn.disabled = state !== "ready" || envCheckBusy;
+      if (state === "ready") renderEnvironment();
+      else {
+        form.querySelectorAll("[data-update-env]").forEach((el) => {
+          el.disabled = true;
+        });
+      }
+      if (state === "error") {
+        const retry = form.querySelector("[data-settings-retry]");
+        if (retry) retry.disabled = false;
+      }
+    }
+
+    /* ---------- 运行环境自检 ---------- */
+
+    function envStateFromSetting(setting) {
+      const s = setting && typeof setting === "object" ? setting : {};
+      return {
+        ffmpeg: {
+          ok: Boolean(s.ffmpeg_path),
+          loading: false,
+          path: s.ffmpeg_path || "",
+          version: s.ffmpeg_path || "",
+          detail: s.ffmpeg_path ? "已配置路径" : "未安装或无法使用",
+        },
+        yt_dlp: {
+          ok: Boolean(s.yt_dlp_version),
+          loading: false,
+          path: "",
+          version: s.yt_dlp_version || "",
+          detail: s.yt_dlp_version ? "已检测到版本" : "未安装或无法使用",
+        },
+        deno: {
+          ok: Boolean(s.deno_version),
+          loading: false,
+          path: "",
+          version: s.deno_version || "",
+          detail: s.deno_version ? "已检测到版本" : "未安装或无法使用",
+        },
+        uv: {
+          ok: Boolean(s.uv_path),
+          loading: false,
+          path: s.uv_path || "",
+          version: s.uv_path || "",
+          detail: s.uv_path ? "已配置路径" : "未安装或无法使用",
+        },
+      };
+    }
+
+    function normalizeEnvResponse(env) {
+      const source = env && typeof env === "object" ? env : {};
+      const out = {};
+      for (const key of ["ffmpeg", "yt_dlp", "deno", "uv"]) {
+        const item = source[key] && typeof source[key] === "object" ? source[key] : {};
+        out[key] = {
+          ok: Boolean(item.ok),
+          loading: false,
+          path: item.path ? String(item.path) : "",
+          version: item.version ? String(item.version) : "",
+          detail: item.detail ? String(item.detail) : "",
+        };
+      }
+      return out;
+    }
+
+    function renderEnvironment() {
+      for (const key of ["ffmpeg", "yt_dlp", "deno", "uv"]) {
+        const item = envState[key] || {
+          ok: false,
+          loading: false,
+          path: "",
+          version: "",
+          detail: "",
+        };
+        const dot = document.querySelector(`[data-env-dot="${key}"]`);
+        const valueEl = document.querySelector(`[data-env="${key}"]`);
+        const detailEl = document.querySelector(`[data-env-detail="${key}"]`);
+        if (dot) {
+          dot.className = `env-dot ${item.loading ? "pending" : item.ok ? "ok" : "warn"}`;
+        }
+        if (valueEl) {
+          const value = item.loading
+            ? "检测中…"
+            : item.ok
+              ? (item.version || item.path || "已安装")
+              : "未安装";
+          valueEl.textContent = value;
+          valueEl.title = item.ok ? (item.detail || item.path || value) : (item.detail || value);
+          valueEl.classList.toggle("missing", !item.loading && !item.ok);
+        }
+        if (detailEl) {
+          const detail = item.loading
+            ? "正在检测本地依赖"
+            : item.ok
+              ? (item.path || item.detail || "")
+              : (item.detail || "未找到可执行文件");
+          detailEl.textContent = detail;
+          detailEl.title = detail;
+          detailEl.classList.toggle("missing", !item.loading && !item.ok);
+        }
+        const updateBtn = document.querySelector(`[data-update-env="${key}"]`);
+        if (updateBtn) {
+          const busy = envUpdateBusy.has(key);
+          updateBtn.disabled = settingsLoadState !== "ready" || !item.ok || busy;
+          updateBtn.classList.toggle("is-busy", busy);
+          updateBtn.setAttribute("aria-busy", busy ? "true" : "false");
+          renderBusyButton(
+            updateBtn,
+            "[data-env-update-spinner]",
+            ".env-update-label",
+            busy,
+            "更新中…",
+            "更新"
+          );
+        }
+      }
+    }
+
+    // SVG 元素没有 hidden 属性反射（svg.hidden = true 不会生效），统一用 attribute 控制显隐
+    function setElementHidden(el, hidden) {
+      if (!el) return;
+      if (hidden) el.setAttribute("hidden", "");
+      else el.removeAttribute("hidden");
+    }
+
+    // 忙碌态用环形 spinner 整体替换按钮图标与文案，避免把「下载箭头」之类的图标转起来
+    function renderBusyButton(button, spinnerSelector, labelSelector, busy, busyText, idleText) {
+      if (!button) return;
+      const spinner = button.querySelector(spinnerSelector);
+      const label = button.querySelector(labelSelector);
+      const icon = button.querySelector("svg");
+      setElementHidden(spinner, !busy);
+      setElementHidden(icon, busy);
+      if (label) label.textContent = busy ? busyText : idleText;
+    }
+
+    function renderDependencyWarnings() {
+      for (const tool of ["download", "zap", "extract_video", "extract_audio"]) {
+        const panel = panelOf(tool);
+        if (!panel) continue;
+        const warn = panel.querySelector("[data-dep-warning]");
+        if (!warn) continue;
+        const missing = Array.isArray(envMissing[tool]) ? envMissing[tool] : [];
+        if (!missing.length) {
+          warn.hidden = true;
+          warn.textContent = "";
+          continue;
+        }
+        const parts = missing.map((key) => envHints[key] || `未安装 ${key}`);
+        warn.textContent = parts.join("；");
+        warn.hidden = false;
+      }
+    }
+
+    function setEnvMissingFromResponse(res) {
+      if (res && typeof res === "object") {
+        if (res.missing && typeof res.missing === "object") {
+          envMissing = {
+            download: Array.isArray(res.missing.download) ? res.missing.download : [],
+            zap: Array.isArray(res.missing.zap) ? res.missing.zap : [],
+            extract_video: Array.isArray(res.missing.extract_video) ? res.missing.extract_video : [],
+            extract_audio: Array.isArray(res.missing.extract_audio) ? res.missing.extract_audio : [],
+          };
+        }
+        if (res.hints && typeof res.hints === "object") envHints = res.hints;
+        renderDependencyWarnings();
+      }
+    }
+
+    function showEnvFeedback(key, ok, text) {
+      const el = document.querySelector(`[data-env-feedback="${key}"]`);
+      if (!el) return;
+      const existing = envUpdateTimers.get(key);
+      if (existing) {
+        clearTimeout(existing.hide);
+        clearTimeout(existing.clear);
+      }
+      el.textContent = text || "";
+      el.classList.remove("ok", "err", "show");
+      el.classList.add(ok ? "ok" : "err");
+      el.title = text || "";
+      requestAnimationFrame(() => el.classList.add("show"));
+      const state = { hide: null, clear: null };
+      state.hide = setTimeout(() => {
+        el.classList.remove("show");
+        state.clear = setTimeout(() => {
+          if (envUpdateTimers.get(key) === state) {
+            el.textContent = "";
+            el.classList.remove("ok", "err");
+            envUpdateTimers.delete(key);
+          }
+        }, 200);
+      }, 4000);
+      envUpdateTimers.set(key, state);
+    }
+
+    async function handleUpdateEnv(key) {
+      if (!api || envUpdateBusy.has(key)) return;
+      const form = document.getElementById("form-settings");
+      const btn = form ? form.querySelector(`[data-update-env="${key}"]`) : null;
+      if (!btn || btn.disabled) return;
+      envUpdateBusy.add(key);
+      renderEnvironment();
+      try {
+        const res = await api.update_dependency(key);
+        if (res && res.ok) {
+          const message = res.message || (res.up_to_date ? "已是最新版本" : "更新完成");
+          showEnvFeedback(key, true, message);
+          if (res.up_to_date && key === "deno") {
+            // 用户可能希望强制更新：不额外处理，仅提示
+          }
+          if (res.env && typeof res.env === "object") {
+            envState = normalizeEnvResponse(res.env);
+          }
+          if (res.setting && typeof res.setting === "object") {
+            const patch = { ...res.setting };
+            if (pendingSettingValues.has("ffmpeg_path") || settingSaveChains.has("ffmpeg_path")) {
+              patch.ffmpeg_path = currentSettings.ffmpeg_path;
+            }
+            currentSettings = { ...currentSettings, ...patch };
+            const ffmpegInput = form ? settingsInput(form, "ffmpeg_path") : null;
+            if (ffmpegInput) applySettingValueToInput(ffmpegInput, "ffmpeg_path");
+            updateDirHints(currentSettings);
+            updateSettingMeta(currentSettings);
+          } else if (!res.up_to_date) {
+            await refreshEnvironment({ manual: false });
+          }
+        } else {
+          showEnvFeedback(key, false, (res && (res.message || res.msg)) || "更新失败");
+        }
+      } catch (err) {
+        showEnvFeedback(key, false, `更新失败：${err && err.message ? err.message : err}`);
+      } finally {
+        envUpdateBusy.delete(key);
+        renderEnvironment();
+      }
+    }
+
+    async function refreshEnvironment(options = {}) {
+      if (!api || envCheckBusy) return;
+      envCheckBusy = true;
+      const form = document.getElementById("form-settings");
+      const btn = form ? form.querySelector("[data-check-env]") : null;
+      if (btn) {
+        btn.disabled = true;
+        btn.classList.add("is-busy");
+        btn.setAttribute("aria-busy", "true");
+        renderBusyButton(btn, "[data-env-refresh-spinner]", ".env-refresh-label", true, "检测中…", "重新检测");
+      }
+      try {
+        const res = await api.check_env();
+        if (res && res.ok && res.env) {
+          envState = normalizeEnvResponse(res.env);
+          renderEnvironment();
+          setEnvMissingFromResponse(res);
+          if (res.setting && typeof res.setting === "object") {
+            const patch = { ...res.setting };
+            if (pendingSettingValues.has("ffmpeg_path") || settingSaveChains.has("ffmpeg_path")) {
+              patch.ffmpeg_path = currentSettings.ffmpeg_path;
+            }
+            currentSettings = { ...currentSettings, ...patch };
+            const ffmpegInput = form ? settingsInput(form, "ffmpeg_path") : null;
+            if (ffmpegInput) applySettingValueToInput(ffmpegInput, "ffmpeg_path");
+            updateDirHints(currentSettings);
+            updateSettingMeta(currentSettings);
+          }
+          if (options.manual) showRowFeedback("env", true, "已检测");
+        } else if (options.manual) {
+          showRowFeedback("env", false, (res && (res.msg || res.message)) || "检测失败");
+        }
+      } catch (err) {
+        if (options.manual) showRowFeedback("env", false, "检测失败");
+      } finally {
+        envCheckBusy = false;
+        if (btn) {
+          btn.disabled = settingsLoadState !== "ready";
+          btn.classList.remove("is-busy");
+          btn.removeAttribute("aria-busy");
+          renderBusyButton(btn, "[data-env-refresh-spinner]", ".env-refresh-label", false, "检测中…", "重新检测");
+        }
+      }
+    }
+
+    /* ---------- 设置回填与自动保存 ---------- */
+
+    function fillSettingsForm(setting) {
+      const form = document.getElementById("form-settings");
+      if (!form) return;
+      clearAllSettingErrors(form);
+      form.querySelectorAll("[data-setting]").forEach((input) => {
+        const key = input.dataset.setting;
+        const value = setting ? setting[key] : "";
+        if (input.dataset.settingKind === "toggle") {
+          input.checked = isTruthySetting(value);
+        } else {
+          input.value = value === null || value === undefined ? "" : String(value);
+          if (input.classList.contains("path-input")) input.title = input.value;
+        }
+      });
+    }
+
+    function applySettingValueToInput(input, key) {
+      if (!input) return;
+      if (input.dataset.settingKind === "toggle") {
+        input.checked = isTruthySetting(currentSettings[key]);
+      } else {
+        const value = currentSettings[key];
+        input.value = value === null || value === undefined ? "" : String(value);
+        if (input.classList.contains("path-input")) input.title = input.value;
+      }
+    }
+
+    function applySettingsToUi(setting) {
+      const normalized = setting && typeof setting === "object" ? setting : {};
+      currentSettings = { ...normalized };
+      fillSettingsForm(currentSettings);
+      updateDirHints(currentSettings);
+      updateSettingMeta(currentSettings);
+      envState = envStateFromSetting(currentSettings);
+      renderEnvironment();
+      syncDefaultsFromSettings();
+    }
+
+    function syncDefaultsFromSettings() {
+      const s = currentSettings || {};
+      defaultOptions.download.resolution = ["360p", "720p", "1080p", "1440p", "2160p"].includes(s.download_resolution)
+        ? s.download_resolution : "1080p";
+      defaultOptions.download.browser = ["chrome", "safari", "firefox", "edge", "brave", "chromium", "opera", "vivaldi"].includes(s.download_browser)
+        ? s.download_browser : "chrome";
+      const crf = Number(s.zap_crf);
+      defaultOptions.zap.crf = [18, 23, 28].includes(crf) ? crf : 28;
+      defaultOptions.zap.preset = ["ultrafast", "superfast", "veryfast", "faster", "fast", "medium", "slow", "slower", "veryslow"].includes(s.zap_preset)
+        ? s.zap_preset : "medium";
+      syncPanelOptionsFromDefaults();
+    }
+
+    async function loadSettings() {
+      if (!api) {
+        setSettingsState("error");
+        return false;
+      }
+      const seq = ++settingsLoadSeq;
+      setSettingsState("loading");
+      let setting;
+      try {
+        setting = await api.get_settings();
+      } catch (err) {
+        if (seq === settingsLoadSeq) setSettingsState("error");
+        return false;
+      }
+      if (seq !== settingsLoadSeq) return false;
+      if (!setting || typeof setting !== "object") setting = {};
+      applySettingsToUi(setting);
+      setSettingsState("ready");
+      refreshEnvironment({ manual: false });
+      return true;
+    }
+
+    function cancelDebounce(key) {
+      const timer = debounceTimers.get(key);
+      if (timer) {
+        clearTimeout(timer);
+        debounceTimers.delete(key);
+      }
+    }
+
+    function cancelAllDebounce() {
+      for (const timer of debounceTimers.values()) clearTimeout(timer);
+      debounceTimers.clear();
+    }
+
+    function scheduleSettingCommit(key, commitFn) {
+      cancelDebounce(key);
+      const timer = setTimeout(() => {
+        debounceTimers.delete(key);
+        commitFn();
+      }, SETTING_DEBOUNCE_MS);
+      debounceTimers.set(key, timer);
+    }
+
+    function isSettingAlreadyQueued(key, value) {
+      const current = currentSettings[key];
+      const currentText = current === undefined || current === null ? "" : String(current);
+      if (currentText === String(value)) return true;
+      return pendingSettingValues.get(key) === String(value);
+    }
+
+    function autosaveSetting(key, value, options = {}) {
+      const form = document.getElementById("form-settings");
+      const input = form ? settingsInput(form, key) : null;
+      const version = (settingSaveVersions.get(key) || 0) + 1;
+      settingSaveVersions.set(key, version);
+      pendingSettingValues.set(key, String(value));
+
+      const previous = settingSaveChains.get(key) || Promise.resolve();
+      const task = previous.catch(() => {}).then(async () => {
+        if (!api) return { ok: false, msg: "保存失败" };
+        let res;
+        try {
+          res = await api.update_setting(key, value);
+        } catch (err) {
+          res = { ok: false, msg: "保存失败" };
+        }
+        if (settingSaveVersions.get(key) !== version) return res;
+        if (res && res.ok) {
+          const patch = res.setting && typeof res.setting === "object"
+            ? res.setting
+            : { ...currentSettings, [key]: res.value !== undefined ? res.value : value };
+          currentSettings = { ...currentSettings, ...patch };
+          applySettingValueToInput(input, key);
+          updateDirHints(currentSettings);
+          updateSettingMeta(currentSettings);
+          showRowFeedback(key, true, "已保存");
+          if (typeof options.onSuccess === "function") options.onSuccess(res);
+          if (key === "ffmpeg_path") refreshEnvironment({ manual: false });
+        } else {
+          const msg = (res && (res.msg || res.message)) || "保存失败";
+          applySettingValueToInput(input, key);
+          showRowFeedback(key, false, msg);
+        }
+        return res;
+      });
+      settingSaveChains.set(key, task);
+      task.finally(() => {
+        if (settingSaveChains.get(key) === task) settingSaveChains.delete(key);
+        if (pendingSettingValues.get(key) === String(value)) pendingSettingValues.delete(key);
+      });
+      return task;
+    }
+
+    function commitTimeoutSetting() {
+      const form = document.getElementById("form-settings");
+      if (!form || settingsLoadState !== "ready") return;
+      const input = settingsInput(form, "timeout");
+      if (!input) return;
+      const raw = String(input.value).trim();
+      const value = /^\d+$/.test(raw) ? Number(raw) : null;
+      if (value === null || value < MIN_TIMEOUT_SECONDS) {
+        const lastValid = currentSettings.timeout !== undefined && currentSettings.timeout !== null
+          ? currentSettings.timeout
+          : 600;
+        input.value = String(lastValid);
+        showRowFeedback(
+          "timeout",
+          false,
+          value === null ? "请输入整数秒数" : `不能小于 ${MIN_TIMEOUT_SECONDS} 秒`
+        );
+        return;
+      }
+      if (isSettingAlreadyQueued("timeout", value)) return;
+      autosaveSetting("timeout", value);
+    }
+
+    function commitTextSetting(key) {
+      const form = document.getElementById("form-settings");
+      if (!form || settingsLoadState !== "ready") return;
+      const input = settingsInput(form, key);
+      if (!input) return;
+      const raw = input.value;
+      const value = key === "password" ? raw : raw.trim();
+      if (isSettingAlreadyQueued(key, value)) return;
+      autosaveSetting(key, value);
+    }
+
+    function flushPendingSettingEdits() {
+      if (settingsLoadState !== "ready") return;
+      const keys = [...debounceTimers.keys()];
+      for (const key of keys) {
+        cancelDebounce(key);
+        if (key === "timeout") commitTimeoutSetting();
+        else commitTextSetting(key);
+      }
+    }
+
+    function handleSelectSettingChange(input) {
+      if (!api || settingsLoadState !== "ready") return;
+      const key = input.dataset.setting;
+      let value = input.value;
+      if (key === "zap_crf") value = Number(value);
+      autosaveSetting(key, value, {
+        onSuccess: () => syncDefaultsFromSettings(),
+      });
+    }
+
+    function handleToggleChange(input) {
+      if (!api || settingsLoadState !== "ready") return;
+      const key = input.dataset.setting;
+      autosaveSetting(key, input.checked ? 1 : 0);
+    }
+
+    async function handlePickPath(key, mode, btn) {
+      if (!api || settingsLoadState !== "ready") return;
+      const form = document.getElementById("form-settings");
+      const input = form ? settingsInput(form, key) : null;
+      btn.disabled = true;
+      try {
+        const current = currentSettings[key] || "";
+        let selected;
+        if (mode === "dir") {
+          selected = typeof api.select_folder === "function"
+            ? await api.select_folder(current)
+            : await api.choose_directory();
+        } else {
+          selected = await api.choose_file(btn.dataset.kind || "video");
+        }
+        if (typeof selected !== "string" || !selected.trim()) return; // 用户取消：保持原值，不保存
+        const value = selected.trim();
+        if (input) input.value = value;
+        const res = await autosaveSetting(key, value);
+        if (res && res.ok && key === "ffmpeg_path") {
+          refreshEnvironment({ manual: false });
+        }
+      } catch (err) {
+        if (input) applySettingValueToInput(input, key);
+        showRowFeedback(key, false, "无法选择路径");
+      } finally {
+        btn.disabled = settingsLoadState !== "ready";
+      }
+    }
+
+    async function handleOpenFolder(key, btn) {
+      if (!api || settingsLoadState !== "ready") return;
+      const raw = String(currentSettings[key] || "").trim();
+      if (!raw) {
+        showRowFeedback(key, false, "未设置路径");
+        return;
+      }
+      btn.disabled = true;
+      try {
+        const res = await api.open_folder(raw);
+        if (res && res.ok === false) {
+          showRowFeedback(key, false, (res.msg || res.message) || "无法打开目录");
+        }
+      } catch (err) {
+        showRowFeedback(key, false, "无法打开目录");
+      } finally {
+        btn.disabled = settingsLoadState !== "ready";
+      }
+    }
+
+    function isDrawerOpen() {
+      const drawer = document.getElementById("settings-drawer");
+      return Boolean(drawer && (drawer.open || drawer.hasAttribute("open")));
+    }
+
+    function openSettings() {
+      const drawer = document.getElementById("settings-drawer");
+      const trigger = document.getElementById("open-settings");
+      if (!drawer) return;
+      if (typeof drawer.showModal === "function") {
+        if (!drawer.open) drawer.showModal();
+      } else {
+        drawer.setAttribute("open", "");
+      }
+      if (trigger) trigger.setAttribute("aria-expanded", "true");
+      const closeBtn = document.getElementById("close-settings");
+      if (closeBtn) closeBtn.focus();
+    }
+
+    function closeSettings() {
+      flushPendingSettingEdits();
+      const drawer = document.getElementById("settings-drawer");
+      const trigger = document.getElementById("open-settings");
+      if (!drawer) return;
+      if (typeof drawer.close === "function" && drawer.open) {
+        drawer.close();
+      } else {
+        drawer.removeAttribute("open");
+      }
+      if (trigger) {
+        trigger.setAttribute("aria-expanded", "false");
+        trigger.focus();
+      }
+    }
+
+    function disarmReset() {
+      resetArmed = false;
+      clearTimeout(resetTimer);
+      resetTimer = null;
+      const btn = document.getElementById("reset-settings");
+      if (!btn) return;
+      btn.textContent = "恢复默认设置";
+      btn.classList.remove("danger");
+    }
+
+    async function handleResetSettings() {
+      if (!api || settingsResetBusy) return;
+      const resetBtn = document.getElementById("reset-settings");
+      if (!resetBtn) return;
+      settingsResetBusy = true;
+      resetBtn.disabled = true;
+      resetBtn.textContent = "恢复中…";
+      cancelAllDebounce();
+      clearAllRowFeedback();
+      try {
+        await Promise.allSettled([...settingSaveChains.values()]);
+        const res = await api.reset_settings();
+        if (res && res.ok) {
+          let setting = res.setting && typeof res.setting === "object" ? res.setting : null;
+          if (!setting) {
+            try {
+              setting = await api.get_settings();
+            } catch (err) {
+              setting = {};
+            }
+          }
+          applySettingsToUi(setting || {});
+          clearAllRowFeedback();
+          showRowFeedback("reset", true, "已恢复默认设置");
+          refreshEnvironment({ manual: false });
+        } else {
+          showRowFeedback("reset", false, (res && (res.msg || res.message)) || "恢复失败");
+        }
+      } catch (err) {
+        showRowFeedback("reset", false, "恢复失败");
+      } finally {
+        settingsResetBusy = false;
+        resetBtn.disabled = settingsLoadState !== "ready";
+        disarmReset();
+      }
+    }
+
+    function bindSettings() {
+      const drawer = document.getElementById("settings-drawer");
+      const form = document.getElementById("form-settings");
+      if (!drawer || !form) return;
+
+      const trigger = document.getElementById("open-settings");
+      if (trigger) trigger.addEventListener("click", openSettings);
+
+      const closeBtn = document.getElementById("close-settings");
+      if (closeBtn) closeBtn.addEventListener("click", closeSettings);
+
+      drawer.addEventListener("close", () => {
+        flushPendingSettingEdits();
+        if (trigger) {
+          trigger.setAttribute("aria-expanded", "false");
+          trigger.focus();
+        }
+      });
+
+      drawer.addEventListener("click", (event) => {
+        if (event.target === drawer) closeSettings();
+      });
+
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        flushPendingSettingEdits();
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "s") return;
+        if (event.repeat || !isDrawerOpen()) return;
+        event.preventDefault();
+        flushPendingSettingEdits();
+      });
+
+      const retryBtn = form.querySelector("[data-settings-retry]");
+      if (retryBtn) retryBtn.addEventListener("click", () => loadSettings());
+
+      const envBtn = form.querySelector("[data-check-env]");
+      if (envBtn) envBtn.addEventListener("click", () => refreshEnvironment({ manual: true }));
+
+      form.querySelectorAll("[data-update-env]").forEach((btn) => {
+        btn.addEventListener("click", () => handleUpdateEnv(btn.dataset.updateEnv));
+      });
+
+      form.querySelectorAll("[data-pick-dir]").forEach((btn) => {
+        btn.addEventListener("click", () => handlePickPath(btn.dataset.pickDir, "dir", btn));
+      });
+
+      form.querySelectorAll("[data-pick-file]").forEach((btn) => {
+        btn.addEventListener("click", () => handlePickPath(btn.dataset.pickFile, "file", btn));
+      });
+
+      form.querySelectorAll("[data-open-folder]").forEach((btn) => {
+        btn.addEventListener("click", () => handleOpenFolder(btn.dataset.openFolder, btn));
+      });
+
+      form.querySelectorAll("[data-setting]").forEach((input) => {
+        const key = input.dataset.setting;
+        const kind = input.dataset.settingKind || "text";
+        if (kind === "toggle") {
+          input.addEventListener("change", () => handleToggleChange(input));
+          return;
+        }
+        if (kind === "select") {
+          input.addEventListener("change", () => handleSelectSettingChange(input));
+          return;
+        }
+        if (key === "timeout") {
+          input.addEventListener("input", () => {
+            scheduleSettingCommit("timeout", commitTimeoutSetting);
+          });
+          input.addEventListener("change", () => {
+            cancelDebounce("timeout");
+            commitTimeoutSetting();
+          });
+          input.addEventListener("keydown", (event) => {
+            if (event.key === "Enter" && !event.isComposing && event.keyCode !== 229) {
+              event.preventDefault();
+              cancelDebounce("timeout");
+              commitTimeoutSetting();
+            }
+          });
+          return;
+        }
+        if (kind === "text") {
+          input.addEventListener("input", () => {
+            scheduleSettingCommit(key, () => commitTextSetting(key));
+          });
+          input.addEventListener("change", () => {
+            cancelDebounce(key);
+            commitTextSetting(key);
+          });
+          input.addEventListener("keydown", (event) => {
+            if (event.key === "Enter" && !event.isComposing && event.keyCode !== 229) {
+              event.preventDefault();
+              cancelDebounce(key);
+              commitTextSetting(key);
+            }
+          });
+        }
+      });
+
+      const resetBtn = document.getElementById("reset-settings");
+      if (resetBtn) {
+        resetBtn.addEventListener("click", () => {
+          if (settingsLoadState !== "ready" || settingsResetBusy) return;
+          if (!resetArmed) {
+            resetArmed = true;
+            resetBtn.textContent = "确认恢复默认设置？";
+            resetBtn.classList.add("danger");
+            clearTimeout(resetTimer);
+            resetTimer = setTimeout(disarmReset, 3000);
+            return;
+          }
+          handleResetSettings();
+        });
+      }
+    }
+
+
+    /* ---------- 初始化 ---------- */
+
+    function bindUi() {
+      document.querySelectorAll(".tool-tab").forEach((btn) => {
+        btn.addEventListener("click", () => showTool(btn.dataset.tool));
+      });
+
+      document.querySelectorAll(".panel[data-panel]").forEach((panel) => {
+        bindItemTool(panel.dataset.panel, panel);
+        renderItems(panel.dataset.panel);
+      });
+
+      ["download", "zap"].forEach((tool) => {
+        const panel = panelOf(tool);
+        if (!panel) return;
+        bindPanelOptions(tool, panel);
+        renderPanelOption(tool);
+      });
+
+      document.querySelectorAll("[data-task-filter]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          taskFilter = btn.dataset.taskFilter;
+          document.querySelectorAll("[data-task-filter]").forEach((other) => {
+            other.setAttribute("aria-pressed", other === btn ? "true" : "false");
+          });
+          renderTasks();
+        });
+      });
+
+      const refresh = document.getElementById("refresh-tasks");
+      if (refresh) refresh.addEventListener("click", () => loadTasks(true));
+
+      const clearBtn = document.getElementById("clear-tasks");
+      if (clearBtn) {
+        clearBtn.addEventListener("click", async () => {
+          if (!api || clearTasksBusy || !tasksCache.length) return;
+          clearTasksBusy = true;
+          clearBtn.disabled = true;
+          try {
+            const res = await api.clear_tasks();
+            if (res && res.ok) {
+              expandedErrors.clear();
+              retryingIds.clear();
+              tasksCache = [];
+              tasksSignature = "";
+              renderTasks();
+              await loadTasks(true);
+              showToast(res.message || "已清空任务列表");
+            } else {
+              showToast((res && (res.message || res.msg)) || "清空失败");
+            }
+          } catch (err) {
+            showToast(`清空失败：${err && err.message ? err.message : err}`);
+          } finally {
+            clearTasksBusy = false;
+            renderTasks();
+          }
+        });
+      }
+
+      const taskList = document.getElementById("task-list");
+      if (taskList) {
+        taskList.addEventListener("click", (event) => {
+          const actionBtn = event.target.closest("[data-task-action]");
+          if (actionBtn) {
+            handleTaskAction(actionBtn.dataset.taskAction, Number(actionBtn.dataset.taskId), actionBtn);
+            return;
+          }
+          const errorBtn = event.target.closest("[data-error-toggle]");
+          if (errorBtn) {
+            const id = Number(errorBtn.dataset.errorToggle);
+            const item = errorBtn.closest(".task-item");
+            const errorBox = item ? item.querySelector(".task-error") : null;
+            const willExpand = !expandedErrors.has(id);
+            if (willExpand) expandedErrors.add(id);
+            else expandedErrors.delete(id);
+            errorBtn.setAttribute("aria-expanded", willExpand ? "true" : "false");
+            const label = errorBtn.querySelector(".error-toggle-label");
+            if (label) label.textContent = willExpand ? "收起错误" : "查看错误";
+            if (errorBox) errorBox.hidden = !willExpand;
+            return;
+          }
+          const targetBtn = event.target.closest(".task-target");
+          if (targetBtn) {
+            revealPath(targetBtn.dataset.revealPath);
+          }
+        });
+      }
+
+      bindSettings();
+      renderTasks();
+    }
+
+    let appStarted = false;
+
+    async function applyPlatformOptions() {
+      if (!api || typeof api.get_platform !== "function") return;
+      let info;
+      try {
+        info = await api.get_platform();
+      } catch (err) {
+        return;
+      }
+      if (!info || typeof info !== "object") return;
+      const platform = String(info.platform || "");
+      document.body.dataset.platform = platform || "unknown";
+      document.querySelectorAll('option[value="safari"]').forEach((option) => {
+        const hideSafari = Boolean(info.is_mac) === false;
+        option.hidden = hideSafari;
+        option.disabled = hideSafari;
+      });
+      if (!info.is_mac) {
+        // 旧配置在非 macOS 上选了 safari 时回退到 chrome
+        document.querySelectorAll('select[data-setting="download_browser"], select[data-panel-select="browser"]').forEach((select) => {
+          if (select.value === "safari") select.value = "chrome";
+        });
+      }
+    }
+
+    function startApp() {
+      if (appStarted) return;
+      if (!(window.pywebview && window.pywebview.api)) return;
+      appStarted = true;
+      api = window.pywebview.api;
+      applyPlatformOptions();
+      loadTasks(true);
+      setInterval(() => loadTasks(), 1500);
+      loadSettings();
+    }
+
+    function applyShortcutLabels() {
+      const isMac = /Mac/i.test(navigator.platform || navigator.userAgent || "");
+      document.querySelectorAll("[data-shortcut]").forEach((el) => {
+        el.dataset.shortcut = isMac ? "⌘S" : "Ctrl+S";
+      });
+    }
+
+    bindUi();
+    applyShortcutLabels();
+    setSettingsState("loading");
+    renderEnvironment();
+
+    window.addEventListener("pywebviewready", startApp, { once: true });
+
+    function fallbackStart() {
+      if (!appStarted && window.pywebview && window.pywebview.api) startApp();
+    }
+
+    if (document.readyState === "complete") {
+      setTimeout(fallbackStart, 1000);
+    } else {
+      window.addEventListener("load", () => setTimeout(fallbackStart, 1000), { once: true });
+    }
+  </script>
+</body>
+</html>
